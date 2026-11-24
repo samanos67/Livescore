@@ -17,7 +17,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           children: [
             _buildSection(
               'Introduction',
-              'LiveScore Pro ("we", "our", or "us"), provided by Asdevelopments LTD, is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and share information when you use our mobile application.',
+              'GoalPulse ("we", "our", or "us"), provided by Asdevelopments LTD, is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and share information when you use our mobile application.',
             ),
             _buildSection(
               '1. Information We Collect',

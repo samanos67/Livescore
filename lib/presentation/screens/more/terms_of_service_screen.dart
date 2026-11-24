@@ -17,33 +17,33 @@ class TermsOfServiceScreen extends StatelessWidget {
           children: [
             _buildSection(
               'Acceptance of Terms',
-              'Welcome to LiveScore Pro. By downloading, accessing, or using the LiveScore Pro mobile application ("the App"), provided by Asdevelopments LTD ("we", "our", or "us"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, please do not use the App.',
+              'Welcome to GoalPulse. By downloading, accessing, or using the GoalPulse mobile application ("the App"), provided by Asdevelopments LTD ("we", "our", or "us"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, please do not use the App.',
             ),
             _buildSection(
               '1. Nature of Service & Sports Data Disclaimer',
-              'LiveScore Pro provides real-time football scores, match schedules, starting lineups, statistics, club news, and sports broadcasting information for personal, non-commercial entertainment and informational purposes only.\n\n'
+              'GoalPulse provides real-time football scores, match schedules, starting lineups, statistics, club news, and sports broadcasting information for personal, non-commercial entertainment and informational purposes only.\n\n'
               '• Live Latency: While we make every effort to deliver instantaneous live scores, transmission delays may occur depending on network conditions, data provider feeds, and device connectivity.\n\n'
               '• Accuracy Disclaimer: Match statistics, lineups, and fixtures are provided "as is". We do not guarantee 100% accuracy, completeness, or timeliness of data and shall not be held liable for any decisions made based on this information.\n\n'
-              '• No Betting / Gambling Operations: LiveScore Pro does not offer, promote, or process real-money gambling or betting transactions.',
+              '• No Betting / Gambling Operations: GoalPulse does not offer, promote, or process real-money gambling or betting transactions.',
             ),
             _buildSection(
               '2. Live TV & Third-Party Streaming Links',
               'The App includes a Live TV guide and links to third-party streaming channels and official broadcasting schedules:\n\n'
-              '• External Content: Third-party feeds, streams, and external links are hosted by independent operators. LiveScore Pro does not host, upload, or control third-party video streams.\n\n'
+              '• External Content: Third-party feeds, streams, and external links are hosted by independent operators. GoalPulse does not host, upload, or control third-party video streams.\n\n'
               '• Compliance with Local Laws: Users are solely responsible for ensuring their use of external links and broadcasts complies with applicable copyright and intellectual property laws in their jurisdiction.',
             ),
             _buildSection(
               '3. Intellectual Property & Trademarks',
               'All intellectual property rights in the App design, code, graphics, and features are owned by Asdevelopments LTD.\n\n'
-              '• Fair Use & Nominative Reference: All team names, logos, competition names, and trademarks displayed in the App belong to their respective copyright and trademark holders. Their display in the App is strictly for identification, reference, and informational reporting purposes ("nominative fair use"). LiveScore Pro is not affiliated with, endorsed by, or sponsored by any football club, league, or federation unless explicitly stated.',
+              '• Fair Use & Nominative Reference: All team names, logos, competition names, and trademarks displayed in the App belong to their respective copyright and trademark holders. Their display in the App is strictly for identification, reference, and informational reporting purposes ("nominative fair use"). GoalPulse is not affiliated with, endorsed by, or sponsored by any football club, league, or federation unless explicitly stated.',
             ),
             _buildSection(
               '4. In-App Advertisements',
-              'LiveScore Pro displays advertisements served via Google AdMob (including banner ads, interstitial ads, and voluntary rewarded ads) to support free access to our services. By using the App, you acknowledge and agree to the display of these advertisements in compliance with Google Play Policies.',
+              'GoalPulse displays advertisements served via Google AdMob (including banner ads, interstitial ads, and voluntary rewarded ads) to support free access to our services. By using the App, you acknowledge and agree to the display of these advertisements in compliance with Google Play Policies.',
             ),
             _buildSection(
               '5. Push Notifications',
-              'With your permission, LiveScore Pro may send push notifications for live goal alerts, match kickoffs, breaking football news, and transfer updates. You may enable, disable, or customize these notifications at any time via the App settings or your device system settings.',
+              'With your permission, GoalPulse may send push notifications for live goal alerts, match kickoffs, breaking football news, and transfer updates. You may enable, disable, or customize these notifications at any time via the App settings or your device system settings.',
             ),
             _buildSection(
               '6. User Conduct & Restrictions',

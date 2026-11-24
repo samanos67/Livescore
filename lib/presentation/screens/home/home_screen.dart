@@ -138,7 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             ),
             const SizedBox(width: 10),
             const Text(
-              'LiveScore',
+              'GoalPulse',
               style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
             ),
           ],

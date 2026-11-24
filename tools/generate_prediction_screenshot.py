@@ -56,7 +56,7 @@ def render_ui(width, height):
     # Green icon pill
     draw.rounded_rectangle([sc(20), appbar_y + sc(10), sc(54), appbar_y + sc(44)], radius=sc(8), fill=(0, 208, 132, 40), outline=(0, 208, 132))
     draw.text((sc(27), appbar_y + sc(14)), "[AI]", fill=(0, 208, 132), font=font_conf_badge)
-    draw.text((sc(64), appbar_y + sc(16)), "AI Match Forecasts", fill=(255, 255, 255), font=font_appbar)
+    draw.text((sc(64), appbar_y + sc(16)), "GoalPulse AI Forecasts", fill=(255, 255, 255), font=font_appbar)
     
     # Refresh pill on right
     draw.rounded_rectangle([width - sc(50), appbar_y + sc(12), width - sc(20), appbar_y + sc(42)], radius=sc(15), fill=(24, 30, 40), outline=(0, 208, 132))
@@ -88,7 +88,7 @@ def render_ui(width, height):
     
     draw.rounded_rectangle([sc(28), c1_y + sc(9), sc(52), c1_y + sc(33)], radius=sc(6), fill=(0, 208, 132, 50))
     draw.text((sc(33), c1_y + sc(13)), "AI", fill=(0, 208, 132), font=font_conf_badge)
-    draw.text((sc(60), c1_y + sc(12)), "PREMIER LEAGUE MATCH FORECAST", fill=(255, 255, 255), font=font_card_head)
+    draw.text((sc(60), c1_y + sc(12)), "CONTINENTAL CUP MATCH FORECAST", fill=(255, 255, 255), font=font_card_head)
     
     # Confidence badge
     draw.rounded_rectangle([width - sc(125), c1_y + sc(9), width - sc(28), c1_y + sc(33)], radius=sc(12), fill=(0, 208, 132, 40), outline=(0, 208, 132))
@@ -96,16 +96,16 @@ def render_ui(width, height):
 
     # Scoreline Row
     score_y = c1_y + sc(54)
-    draw.text((sc(36), score_y + sc(10)), "Arsenal FC", fill=(255, 255, 255), font=font_team_name)
+    draw.text((sc(36), score_y + sc(10)), "England", fill=(255, 255, 255), font=font_team_name)
     
     # Score pill
     draw.rounded_rectangle([sc(335), score_y, sc(433), score_y + sc(42)], radius=sc(10), fill=(15, 19, 25), outline=(0, 208, 132), width=sc(2))
     draw.text((sc(356), score_y + sc(5)), "2 - 1", fill=(0, 208, 132), font=font_score)
 
-    draw.text((width - sc(130), score_y + sc(10)), "Chelsea FC", fill=(255, 255, 255), font=font_team_name)
+    draw.text((width - sc(120), score_y + sc(10)), "France", fill=(255, 255, 255), font=font_team_name)
 
     # xG line
-    draw.text((sc(210), score_y + sc(48)), "Expected Goals (xG):  Arsenal 1.82   -   Chelsea 0.94", fill=(160, 170, 185), font=font_xg)
+    draw.text((sc(210), score_y + sc(48)), "Expected Goals (xG):  England 1.82   -   France 0.94", fill=(160, 170, 185), font=font_xg)
 
     # Probability Bar
     bar_y = score_y + sc(72)
@@ -124,13 +124,13 @@ def render_ui(width, height):
     # Probability Labels
     prob_lbl_y = bar_y + sc(18)
     draw.ellipse([sc(32), prob_lbl_y + sc(3), sc(40), prob_lbl_y + sc(11)], fill=(0, 208, 132))
-    draw.text((sc(46), prob_lbl_y), "Arsenal Win: 65%", fill=(0, 208, 132), font=font_prob_b)
+    draw.text((sc(46), prob_lbl_y), "England Win: 65%", fill=(0, 208, 132), font=font_prob_b)
 
     draw.ellipse([sc(320), prob_lbl_y + sc(3), sc(328), prob_lbl_y + sc(11)], fill=(245, 158, 11))
     draw.text((sc(334), prob_lbl_y), "Draw: 20%", fill=(245, 158, 11), font=font_prob_b)
 
     draw.ellipse([width - sc(145), prob_lbl_y + sc(3), width - sc(137), prob_lbl_y + sc(11)], fill=(59, 130, 246))
-    draw.text((width - sc(131), prob_lbl_y), "Chelsea Win: 15%", fill=(59, 130, 246), font=font_prob_b)
+    draw.text((width - sc(131), prob_lbl_y), "France Win: 15%", fill=(59, 130, 246), font=font_prob_b)
 
     # Divider
     draw.line([sc(32), prob_lbl_y + sc(22), width - sc(32), prob_lbl_y + sc(22)], fill=(44, 52, 68), width=sc(1))
@@ -140,8 +140,8 @@ def render_ui(width, height):
     draw.text((sc(32), sig_y), "Key Statistical Signals", fill=(255, 255, 255), font=font_signals_head)
     
     b1_y = sig_y + sc(20)
-    draw.text((sc(32), b1_y), "* Arsenal holding superior home conversion rate (unbeaten last 5 at Emirates)", fill=(210, 220, 230), font=font_bullet)
-    draw.text((sc(32), b1_y + sc(18)), "* Chelsea conceding an average of 1.4 goals on recent away travels", fill=(210, 220, 230), font=font_bullet)
+    draw.text((sc(32), b1_y), "* England holding superior tournament conversion rate (unbeaten last 5 matches)", fill=(210, 220, 230), font=font_bullet)
+    draw.text((sc(32), b1_y + sc(18)), "* France conceding an average of 1.2 goals on recent international fixtures", fill=(210, 220, 230), font=font_bullet)
     draw.text((sc(32), b1_y + sc(36)), "* High-tempo match model projects territorial superiority in final third", fill=(210, 220, 230), font=font_bullet)
 
     # Tactical Breakdown Box (Unlocked)
@@ -149,8 +149,8 @@ def render_ui(width, height):
     box_h = sc(68)
     draw.rounded_rectangle([sc(32), box_y, width - sc(32), box_y + box_h], radius=sc(10), fill=(19, 23, 32), outline=(0, 208, 132), width=sc(1))
     draw.text((sc(44), box_y + sc(8)), "TACTICAL BREAKDOWN (UNLOCKED)", fill=(0, 208, 132), font=font_tactical_head)
-    draw.text((sc(44), box_y + sc(26)), "Arsenal are projected to dictate tempo through high pressing in final third.", fill=(220, 225, 235), font=font_tactical_body)
-    draw.text((sc(44), box_y + sc(44)), "Chelsea must stay disciplined in a deep block and rely on counter-attacks through width.", fill=(180, 190, 205), font=font_tactical_body)
+    draw.text((sc(44), box_y + sc(26)), "England are projected to dictate tempo through high pressing in final third.", fill=(220, 225, 235), font=font_tactical_body)
+    draw.text((sc(44), box_y + sc(44)), "France must stay disciplined in a deep block and rely on counter-attacks through width.", fill=(180, 190, 205), font=font_tactical_body)
 
     # Badges Row
     badge_y = box_y + box_h + sc(12)
@@ -169,7 +169,7 @@ def render_ui(width, height):
     # Card 1 Disclaimer
     draw.text((sc(140), c1_y + c1_h - sc(18)), "Predictions are AI-generated statistical estimates for entertainment purposes only.", fill=(120, 130, 145), font=font_disc)
 
-    # 5. Prediction Card 2 (Real Madrid vs Barcelona - Peek)
+    # 5. Prediction Card 2 (Spain vs Germany - Peek)
     c2_y = c1_y + c1_h + sc(14)
     c2_h = sc(220)
     c2_rect = [sc(16), c2_y, width - sc(16), c2_y + c2_h]
@@ -178,17 +178,17 @@ def render_ui(width, height):
     # Card 2 Header
     draw.rounded_rectangle([sc(16), c2_y, width - sc(16), c2_y + sc(42)], radius=sc(16), fill=(36, 43, 56))
     draw.rectangle([sc(16), c2_y + sc(26), width - sc(16), c2_y + sc(42)], fill=(36, 43, 56))
-    draw.text((sc(32), c2_y + sc(12)), "EL CLASICO - LA LIGA FORECAST", fill=(255, 255, 255), font=font_card_head)
+    draw.text((sc(32), c2_y + sc(12)), "INTERNATIONAL SHOWDOWN FORECAST", fill=(255, 255, 255), font=font_card_head)
     
     draw.rounded_rectangle([width - sc(125), c2_y + sc(9), width - sc(28), c2_y + sc(33)], radius=sc(12), fill=(0, 208, 132, 40), outline=(0, 208, 132))
     draw.text((width - sc(115), c2_y + sc(13)), "84% Confidence", fill=(0, 208, 132), font=font_conf_badge)
 
     # Scoreline Row 2
     s2_y = c2_y + sc(52)
-    draw.text((sc(36), s2_y + sc(8)), "Real Madrid", fill=(255, 255, 255), font=font_team_name)
+    draw.text((sc(36), s2_y + sc(8)), "Spain", fill=(255, 255, 255), font=font_team_name)
     draw.rounded_rectangle([sc(335), s2_y, sc(433), s2_y + sc(38)], radius=sc(10), fill=(15, 19, 25), outline=(0, 208, 132), width=sc(2))
     draw.text((sc(356), s2_y + sc(4)), "3 - 2", fill=(0, 208, 132), font=font_score)
-    draw.text((width - sc(130), s2_y + sc(8)), "Barcelona", fill=(255, 255, 255), font=font_team_name)
+    draw.text((width - sc(125), s2_y + sc(8)), "Germany", fill=(255, 255, 255), font=font_team_name)
 
     # Watch Video to Unlock CTA
     btn_y = s2_y + sc(52)

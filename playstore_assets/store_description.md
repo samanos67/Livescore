@@ -1,79 +1,54 @@
-# Google Play Store Listing — LiveScore Pro
-Developer: Asdevelopments LTD
+# Google Play Store Listing — GoalPulse
 
----
+## App Title (28 characters — max 30)
+```text
+GoalPulse - Live Football AI
+```
 
-### App Title (max 30 characters)
-LiveScore Pro - Scores & AI
+## Short Description (78 characters — max 80)
+```text
+Fast live football scores, AI match forecasts, tactical stats & video clips.
+```
 
----
+## Full Description
+```text
+Welcome to GoalPulse — your ultimate football companion powered by advanced AI match forecasts, second-by-second live scores, in-depth tactical statistics, and match video highlights! 
 
-### Short Description (max 80 characters)
-Fastest live football scores, AI match predictions, tactical stats & highlights.
+Whether you are following top-flight European football, international tournaments, or over 1,000+ global leagues, GoalPulse delivers real-time updates directly to your pocket.
 
----
+🤖 AI Match Forecasts & Statistical Analysis
+Get ahead of kickoff with our algorithmic match analysis engine:
+• Expected Goals (xG): Statistical modeling of attacking efficiency and defensive performance.
+• Win Probabilities: Likelihood breakdowns for Home Win, Draw, and Away Win outcomes.
+• Projected Scorelines: Calculated using historical team form, head-to-head records, and home advantages.
+• Tactical Match Breakdown: In-depth analysis covering pressing dynamics, counter-attacking threats, and key matchups.
+• Statistical Signals: Projections for Both Teams to Score (BTTS) and total match goal volume.
 
-### Full Description (max 4000 characters)
+⚡ Real-Time Live Scores & Match Timeline
+• Instant goal alerts with scorer, assist, and VAR check updates.
+• Interactive 2D pitch tracker following ball possession, dangerous attacks, shots, and set-pieces.
+• Detailed chronological match timelines (cards, substitutions, and penalties).
 
-Welcome to **LiveScore Pro** — your ultimate football companion powered by advanced AI match predictions, ultra-fast live scores, deep tactical statistics, and live match video highlights!
-
-Whether you’re tracking the Premier League, UEFA Champions League, La Liga, Serie A, Bundesliga, or over 1,000+ global leagues, LiveScore Pro delivers second-by-second updates right to your pocket.
-
----
-
-### 🤖 NEW: AI Match Predictions & Statistical Forecasts
-Get ahead of kickoff with our next-generation AI match forecasting engine:
-• **Expected Goals (xG):** Dive into deep statistical modeling of attacking potency and defensive resilience.
-• **Win Probabilities:** Instant breakdown of Home Win, Draw, and Away Win likelihood percentages.
-• **Expected Scorelines:** AI-driven score predictions computed from team form, historical head-to-head records, and home turf advantages.
-• **Tactical Match Breakdown:** Unlock tactical analysis detailing high-press dynamics, counter-attacking threats, and key individual matchups.
-• **Over/Under & BTTS Signals:** Statistical projections for Both Teams to Score and match goal volumes.
-
----
-
-### ⚡ Ultra-Fast Live Scores & Timeline
-• Instant goal alerts with scorer, assist, and VAR check updates faster than TV feeds.
-• Interactive 2D live pitch tracker following ball possession, dangerous attacks, shots on target, and set-pieces in real time.
-• Live commentary and chronological match event timelines (cards, substitutions, penalties).
-
----
-
-### 📊 Deep Stats, Head-to-Head & Standings
-• Comprehensive head-to-head (H2H) historical clash records between clubs.
+📊 In-Depth Stats, Head-to-Head & Tables
+• Comprehensive head-to-head (H2H) clash history between clubs.
 • Live league tables, home/away form splits, and top goalscorer charts.
-• In-depth match statistics: ball possession %, total shots, corners, fouls, and goalkeeper saves.
+• Detailed match statistics: possession %, total shots, shots on target, corners, fouls, and goalkeeper saves.
 
----
+📋 Confirmed Lineups & Tactical Formations
+• Starting XIs and substitute benches announced prior to kickoff.
+• Visual tactical pitch formations displaying player positions and squad numbers.
 
-### 📋 Confirmed Lineups & Formations
-• Official starting XIs and substitute benches announced before kickoff.
-• Visual tactical pitch formations displaying player positions and jersey numbers.
+📺 Video Highlights & TV Guide
+• Verified broadcast and streaming schedules so you always know where to watch.
+• Post-match video summaries and official event clips.
 
----
+📰 24/7 Football News & Previews
+• Curated daily football news, transfer updates, and expert match previews.
+• Select your favorite teams to receive a personalized news and scores feed.
 
-### 📺 Live TV Guide & Video Highlights
-• Official broadcast channels and streaming listings so you never miss where to watch.
-• Post-match video highlights and official clip summaries.
+🏆 Global Football Coverage
+Follow over 1,000+ domestic leagues, continental championships, and cup tournaments across England, Spain, Italy, Germany, France, the Americas, Asia, and international competitions.
 
----
-
-### 📰 Breaking Football News
-• Curated club news, transfer market rumors, and expert match previews updated 24/7.
-• Set your favorite clubs (Arsenal, Real Madrid, Barcelona, Manchester United, Bayern Munich, etc.) to receive personalized news feeds.
-
----
-
-### 🏆 Complete Global Coverage
-Follow every major league and cup competition:
-• English Premier League (EPL) & FA Cup
-• UEFA Champions League & Europa League
-• Spanish La Liga
-• Italian Serie A & Coppa Italia
-• German Bundesliga
-• French Ligue 1
-• Major League Soccer (MLS)
-• Liga MX, Saudi Pro League, Brasileirão, and international tournaments!
-
----
-
-*Disclaimer: AI predictions, win probabilities, and expected goals (xG) provided in LiveScore Pro are algorithmic statistical estimates intended solely for informational and entertainment purposes. LiveScore Pro does not provide gambling services, betting tips, or facilitate wagers.*
+Disclaimer:
+AI forecasts, win probabilities, and expected goals (xG) provided in GoalPulse are mathematical statistical estimates intended solely for informational and entertainment purposes. GoalPulse does not offer gambling services, betting tips, or facilitate wagers.
+```

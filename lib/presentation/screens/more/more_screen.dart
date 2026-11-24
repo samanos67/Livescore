@@ -157,12 +157,12 @@ class _MoreScreenState extends State<MoreScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'LiveScore Pro',
+                  'GoalPulse',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'v1.0.0 · Real-time Scores, News & Streams',
+                  'v1.0.3 · Real-time Scores, AI Predictions & Stats',
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],

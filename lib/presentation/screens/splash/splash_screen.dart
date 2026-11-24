@@ -132,7 +132,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       text: const TextSpan(
                         children: [
                           TextSpan(
-                            text: 'LiveScore ',
+                            text: 'Goal',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 26,
@@ -141,7 +141,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             ),
                           ),
                           TextSpan(
-                            text: 'PRO',
+                            text: 'Pulse',
                             style: TextStyle(
                               color: AppColors.primary,
                               fontSize: 26,
@@ -156,7 +156,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
                     // Tagline
                     const Text(
-                      'Live Scores • AI Match Predictions • Stats',
+                      'Live Scores • AI Match Forecasts • Stats',
                       style: TextStyle(
                         color: Colors.grey,
                         fontSize: 12,
