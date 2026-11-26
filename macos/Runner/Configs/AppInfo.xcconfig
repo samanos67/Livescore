@@ -8,7 +8,7 @@
 PRODUCT_NAME = livescore
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.asdevelopments.livescore.livescore
+PRODUCT_BUNDLE_IDENTIFIER = com.asdevelopments.goalpulse
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.asdevelopments.livescore. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.asdevelopments.goalpulse. All rights reserved.

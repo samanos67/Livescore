@@ -500,7 +500,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // Telegram Live Streams Banner Card
+                    // GoalPulse Community Banner Card
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -524,12 +524,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Live Streams on Telegram',
+                                  'GoalPulse Fan Community',
                                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white),
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  'Join our channel for instant HD match links & goal clips',
+                                  'Join our Telegram community for match discussions & alerts',
                                   style: TextStyle(color: Colors.white70, fontSize: 11),
                                 ),
                               ],

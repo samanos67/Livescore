@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../providers/team_provider.dart';
 import '../../widgets/match_card.dart';
 import '../../../domain/entities/news_article.dart';
@@ -274,11 +275,11 @@ class _FavTeamChip extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Telegram Livestream Card
+// Telegram Community Card
 // ─────────────────────────────────────────────────────────────────────────────
 class _TelegramCard extends StatelessWidget {
   const _TelegramCard();
-  static const _telegramUrl = 'https://t.me/your_livescore_channel'; // ← update this
+  static const _telegramUrl = ApiConstants.telegramChannelUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -337,16 +338,16 @@ class _TelegramCard extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              'Watch Live Matches',
+                              'GoalPulse Fan Community',
                               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
                             ),
                             SizedBox(width: 6),
-                            Icon(Icons.sensors, color: AppColors.primary, size: 16),
+                            Icon(Icons.forum_rounded, color: AppColors.primary, size: 16),
                           ],
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'Join our Telegram channel for live stream links posted before every match.',
+                          'Join our Telegram community for real-time match discussions, lineups and goal alerts.',
                           style: TextStyle(color: Colors.white70, fontSize: 12),
                         ),
                       ],

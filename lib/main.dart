@@ -25,17 +25,17 @@ void main() async {
   rewardedAdService.loadRewardedAd();
   rewardedAdService.loadRewardedInterstitialAd();
   
-  runApp(const ProviderScope(child: LiveScoreApp()));
+  runApp(const ProviderScope(child: GoalPulseApp()));
 }
 
-class LiveScoreApp extends StatelessWidget {
-  const LiveScoreApp({super.key});
+class GoalPulseApp extends StatelessWidget {
+  const GoalPulseApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: NotificationService.navigatorKey,
-      title: 'LiveScore Pro',
+      title: 'GoalPulse',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,

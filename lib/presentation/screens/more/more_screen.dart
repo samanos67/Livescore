@@ -29,8 +29,8 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Future<void> _rateApp() async {
-    final uri    = Uri.parse('market://details?id=com.asdevelopments.livescore.livescore');
-    final webUri = Uri.parse('https://play.google.com/store/apps/details?id=com.asdevelopments.livescore.livescore');
+    final uri    = Uri.parse('market://details?id=com.asdevelopments.goalpulse');
+    final webUri = Uri.parse('https://play.google.com/store/apps/details?id=com.asdevelopments.goalpulse');
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
@@ -233,8 +233,8 @@ class _MoreScreenState extends State<MoreScreen> {
               ),
               child: const Icon(Icons.send, color: Colors.white, size: 16),
             ),
-            title: const Text('Telegram Stream Channel'),
-            subtitle: const Text('Join for live match links, goal clips & community'),
+            title: const Text('GoalPulse Football Community'),
+            subtitle: const Text('Join our community for live match discussions & news'),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -338,14 +338,14 @@ class _MoreScreenState extends State<MoreScreen> {
             ),
           ),
           ListTile(
-            title: const Text('About LiveScore Pro'),
-            subtitle: const Text('Version 1.0.0 · Fast 4s Live Feeds'),
+            title: const Text('About GoalPulse'),
+            subtitle: const Text('Version 1.0.3 · Fast Real-Time Feeds'),
             trailing: const Icon(Icons.info_outline),
             onTap: () {
               showAboutDialog(
                 context: context,
-                applicationName: 'LiveScore Pro',
-                applicationVersion: '1.0.0',
+                applicationName: 'GoalPulse',
+                applicationVersion: '1.0.3',
                 applicationIcon: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.asset('assets/images/app_logo.png', width: 48, height: 48),

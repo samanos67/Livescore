@@ -1,4 +1,4 @@
-# ⚽ LiveScore Pro: Telegram Live Match Streams & Community Guide
+# ⚽ GoalPulse: Telegram Live Match Streams & Community Guide
 
 This guide details how to find top Telegram football streaming channels, set up your own branded Telegram community, and automate match stream links directly into your channel to drive traffic to your LiveScore app.
 
@@ -49,7 +49,7 @@ Use these specialized directories to find channels with the highest subscriber c
 ### Step 1: Create the Telegram Channel
 1. Open Telegram on your phone or desktop.
 2. Tap the **Compose** button (pencil icon) -> **New Channel**.
-3. **Channel Name:** e.g. `LiveScore Pro - Live Streams & Goals` or `LiveScore Official Community`.
+3. **Channel Name:** e.g. `GoalPulse - Live Streams & Goals` or `LiveScore Official Community`.
 4. **Channel Type:** **Public** (so anyone can find and join it without needing manual admin approval).
 5. **Set Permanent Public Link:** e.g. `t.me/livescore_official_streams` (or your chosen brand handle).
 
@@ -61,8 +61,8 @@ Use these specialized directories to find channels with the highest subscriber c
   > • HD Live Match Stream Links
   > • Instant Goal Replays & Highlights
   > • Real-time Lineups & Statistics
-  > 📲 Download LiveScore Pro Android App:
-  > https://play.google.com/store/apps/details?id=com.asdevelopments.livescore.livescore
+  > 📲 Download GoalPulse Android App:
+  > https://play.google.com/store/apps/details?id=com.asdevelopments.goalpulse
 
 ### Step 3: Matchday Post Template (Manual Posting)
 If posting manually, use this clean, professional format:
@@ -79,7 +79,7 @@ If posting manually, use this clean, professional format:
 👉 Server 3 (Backup / Replays): https://...
 
 ⚡ Track real-time live scores, lineups, player ratings & match events:
-📲 Open LiveScore Pro App: https://play.google.com/store/apps/details?id=com.asdevelopments.livescore.livescore
+📲 Open GoalPulse App: https://play.google.com/store/apps/details?id=com.asdevelopments.goalpulse
 ```
 
 ---

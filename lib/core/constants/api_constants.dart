@@ -19,7 +19,6 @@ class ApiConstants {
   static const int championsLeagueId = 2;
   static const int season            = 2024;
 
-  // ─── Community & Live Stream Hub (Telegram) ─────────────────────────────────
-  // Update this to your real Telegram channel link once created
-  static const String telegramChannelUrl = 'https://t.me/livescore_official_streams';
+  // ─── Football Community Hub (Telegram) ──────────────────────────────────────
+  static const String telegramChannelUrl = 'https://t.me/goalpulse_community';
 }

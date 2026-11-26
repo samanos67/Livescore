@@ -1,6 +1,6 @@
 """
 =============================================================================
-LiveScore Pro - Automated Telegram Match Stream Forwarder & Rebrander
+GoalPulse - Automated Telegram Match Stream Forwarder & Rebrander
 =============================================================================
 This script monitors popular Telegram sports streaming channels, filters for
 live match streams, strips competitor branding/ads, adds your LiveScore app
@@ -50,8 +50,8 @@ SOURCE_CHANNELS = [
 APP_PROMO_FOOTER = (
     "\n\n━━━━━━━━━━━━━━━━━━━━━\n"
     "📲 *Live Scores & Real-Time Stats:*\n"
-    "⚡ Download the *LiveScore Pro* App for instant goal alerts & live lineups!\n"
-    "👉 [Download LiveScore Pro](https://play.google.com/store/apps/details?id=com.asdevelopments.livescore.livescore)\n"
+    "⚡ Download the *GoalPulse* App for instant goal alerts & live lineups!\n"
+    "👉 [Download GoalPulse](https://play.google.com/store/apps/details?id=com.asdevelopments.goalpulse)\n"
     "💬 Join Community: @YourLiveScoreStreams"
 )
 
@@ -125,7 +125,7 @@ async def handle_incoming_stream_message(event):
 
 async def main():
     print("=" * 60)
-    print(" LiveScore Pro - Telegram Stream Forwarder Bot Starting...")
+    print(" GoalPulse - Telegram Stream Forwarder Bot Starting...")
     print(f" Destination Channel: {DESTINATION_CHANNEL}")
     print(f" Monitoring {len(SOURCE_CHANNELS)} Source Channels...")
     print("=" * 60)

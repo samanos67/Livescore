@@ -97,7 +97,7 @@ class _InAppArticleScreenState extends State<InAppArticleScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.article.source.isNotEmpty ? widget.article.source : 'LiveScore News',
+              widget.article.source.isNotEmpty ? widget.article.source : 'GoalPulse News',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
             Text(

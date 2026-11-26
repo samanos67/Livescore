@@ -39,7 +39,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                 controller: _titleController,
                 decoration: const InputDecoration(
                   labelText: 'Match / Channel Title',
-                  hintText: 'e.g. Arsenal vs Chelsea Live',
+                  hintText: 'e.g. Sports News & Highlights',
                 ),
               ),
               const SizedBox(height: 12),
@@ -373,7 +373,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'Live Match Streams on Telegram',
+                      'GoalPulse Fan Community',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -384,19 +384,19 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent,
+                      color: AppColors.primary,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Text(
-                      'FREE',
-                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                      'JOIN',
+                      style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               const Text(
-                'Join our official Telegram community for instant HD match stream links, live commentary, and real-time video clips.',
+                'Join our official Telegram community for live match discussions, breaking kickoff alerts, and tactical analysis with fans worldwide.',
                 style: TextStyle(color: Colors.white70, fontSize: 13, height: 1.4),
               ),
               const SizedBox(height: 14),
@@ -411,7 +411,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                   ),
                   icon: const Icon(Icons.launch, size: 18),
                   label: const Text(
-                    'Join Telegram Stream Channel',
+                    'Join GoalPulse Telegram',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   onPressed: () async {

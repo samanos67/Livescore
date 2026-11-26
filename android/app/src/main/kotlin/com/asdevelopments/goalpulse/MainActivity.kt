@@ -1,4 +1,4 @@
-package com.asdevelopments.livescore.livescore
+package com.asdevelopments.goalpulse
 
 import io.flutter.embedding.android.FlutterActivity
 

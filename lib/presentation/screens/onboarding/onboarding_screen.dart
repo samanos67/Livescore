@@ -41,7 +41,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               Icon(Icons.touch_app, color: AppColors.primary, size: 18),
               SizedBox(width: 8),
               Text(
-                'Press back again to exit LiveScore',
+                'Press back again to exit GoalPulse',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
               ),
             ],
