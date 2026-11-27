@@ -8,7 +8,6 @@ import '../../widgets/banner_ad_widget.dart';
 import '../../../domain/entities/fixture.dart';
 import '../search/search_screen.dart';
 import '../favourites/favourites_screen.dart';
-import '../news/news_screen.dart';
 import '../predictions/predictions_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -127,19 +126,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Scaffold(
       appBar: AppBar(
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 'assets/images/app_logo.png',
-                width: 30,
-                height: 30,
+                width: 28,
+                height: 28,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             const Text(
               'GoalPulse',
-              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.5),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, letterSpacing: 0.5),
             ),
           ],
         ),
@@ -150,14 +150,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const PredictionsScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.newspaper_outlined),
-            tooltip: 'World & Club News',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NewsScreen()),
             ),
           ),
           IconButton(
@@ -172,11 +164,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             icon: const Icon(Icons.calendar_month),
             tooltip: 'Choose Date',
             onPressed: () => _pickDate(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-            onPressed: _refresh,
           ),
         ],
       ),

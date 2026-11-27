@@ -102,6 +102,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           selectedItemColor: AppColors.primary,
           unselectedItemColor: Colors.grey,
           showUnselectedLabels: true,
+          selectedFontSize: 11,
+          unselectedFontSize: 10,
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.sports_soccer), label: 'Scores'),
             BottomNavigationBarItem(icon: Icon(Icons.newspaper), label: 'News'),

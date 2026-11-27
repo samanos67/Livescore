@@ -55,29 +55,41 @@ class MatchCard extends StatelessWidget {
   Widget _buildHeader() {
     return Row(
       children: [
-        if (fixture.league.logoUrl.isNotEmpty)
+        if (fixture.league.logoUrl.isNotEmpty) ...[
           CachedNetworkImage(
             imageUrl: fixture.league.logoUrl,
-            width: 20,
-            height: 20,
-             errorWidget: (context, url, error) => const Icon(Icons.error, size: 20),
+            width: 18,
+            height: 18,
+            errorWidget: (context, url, error) => const Icon(Icons.sports_soccer, size: 18, color: Colors.grey),
           ),
-        const SizedBox(width: 8),
-        Text(
-          fixture.league.name,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            fixture.league.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-        const Spacer(),
-        Text(
-          fixture.statusShort,
-          style: TextStyle(
-            color: fixture.isLive ? AppColors.primary : AppColors.textSecondary,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: fixture.isLive ? AppColors.primary.withOpacity(0.15) : Colors.white.withOpacity(0.06),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            fixture.statusShort,
+            style: TextStyle(
+              color: fixture.isLive ? AppColors.primary : AppColors.textSecondary,
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
           ),
         ),
       ],
@@ -87,9 +99,13 @@ class MatchCard extends StatelessWidget {
   Widget _buildMatchRow() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(child: _buildTeam(fixture.homeTeam.name, fixture.homeTeam.logoUrl, true)),
-        _buildScore(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          child: _buildScore(),
+        ),
         Expanded(child: _buildTeam(fixture.awayTeam.name, fixture.awayTeam.logoUrl, false)),
       ],
     );
@@ -97,15 +113,16 @@ class MatchCard extends StatelessWidget {
 
   Widget _buildTeam(String name, String logo, bool isHome) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         CachedNetworkImage(
           imageUrl: logo,
-          width: 48,
-          height: 48,
-          placeholder: (context, url) => const CircleAvatar(backgroundColor: Colors.grey, radius: 24),
-           errorWidget: (context, url, error) => const Icon(Icons.shield, size: 48, color: Colors.grey),
+          width: 44,
+          height: 44,
+          placeholder: (context, url) => const CircleAvatar(backgroundColor: Colors.grey, radius: 22),
+          errorWidget: (context, url, error) => const Icon(Icons.shield, size: 44, color: Colors.grey),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           name,
           textAlign: TextAlign.center,
@@ -114,6 +131,8 @@ class MatchCard extends StatelessWidget {
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.w600,
+            fontSize: 12,
+            height: 1.2,
           ),
         ),
       ],
@@ -122,18 +141,25 @@ class MatchCard extends StatelessWidget {
 
   Widget _buildScore() {
     if (fixture.statusShort == 'NS') {
-      return Text(
-        DateFormat('HH:mm').format(fixture.date),
-        style: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.secondary.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          DateFormat('HH:mm').format(fixture.date),
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       );
     }
     
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.secondary,
         borderRadius: BorderRadius.circular(8),
@@ -142,7 +168,7 @@ class MatchCard extends StatelessWidget {
         '${fixture.goalsHome ?? 0} - ${fixture.goalsAway ?? 0}',
         style: const TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 24,
+          fontSize: 20,
           fontWeight: FontWeight.bold,
         ),
       ),
