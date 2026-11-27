@@ -162,7 +162,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'v1.0.3 · Real-time Scores, AI Predictions & Stats',
+                  'v1.0.0 · Real-time Scores, AI Predictions & Stats',
                   style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
@@ -216,8 +216,8 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.live_tv, color: AppColors.primary),
-            title: const Text('Live TV & Match Streams'),
-            subtitle: const Text('Watch live matches and official broadcasts'),
+            title: const Text('TV Guide & Highlights'),
+            subtitle: const Text('Official broadcast schedules and match clip summaries'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => Navigator.push(
               context,

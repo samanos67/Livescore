@@ -124,7 +124,12 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
       children: [
         _buildMatchHeaderCard(context),
         // ── AI Match Forecast Card ───────────────────────────────────────
-        ref.watch(fixturePredictionProvider(fixture.id)).when(
+        ref.watch(fixturePredictionProvider(FixturePredictionParams(
+          fixtureId: fixture.id,
+          homeTeam: fixture.homeTeam.name,
+          awayTeam: fixture.awayTeam.name,
+          league: fixture.league.name,
+        ))).when(
           data: (prediction) => Padding(
             padding: const EdgeInsets.only(top: 12.0),
             child: PredictionCardWidget(

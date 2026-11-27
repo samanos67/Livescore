@@ -1683,9 +1683,10 @@ app.get('/fixtures/h2h/:homeId/:awayId', async (req, res) => {
 
 // ─── AI Predictions Endpoints ─────────────────────────────────────────────────
 // GET /predictions/today
-// Returns AI predictions for top matches taking place today
+// Returns AI predictions for top matches taking place today and upcoming fixtures
 app.get('/predictions/today', async (req, res) => {
   const todayStr = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const cacheKey = `predictions_today_${todayStr}`;
   const isRefresh = req.query.refresh === 'true' || req.query.fresh === 'true';
   const cached   = isRefresh ? null : getCached(cacheKey);
@@ -1694,30 +1695,48 @@ app.get('/predictions/today', async (req, res) => {
   try {
     let fixtures = [];
 
-    // 1. Try daily matches from ESPN service
+    // 1. Try daily matches from ESPN service for today
     try {
       const espnMatches = await espnService.getFixturesByDate(todayStr);
       if (espnMatches && espnMatches.length > 0) {
-        fixtures = espnMatches;
+        fixtures.push(...espnMatches);
         for (const f of espnMatches) {
           MATCH_LOOKUP.set(Number(f.fixture.id), f);
         }
       }
     } catch (e) {
-      console.warn('[predictions/today] ESPN error:', e.message);
+      console.warn('[predictions/today] ESPN error for today:', e.message);
+    }
+
+    // If fewer than 10 matches today, append tomorrow's marquee games
+    if (fixtures.length < 10) {
+      try {
+        const tomorrowMatches = await espnService.getFixturesByDate(tomorrow);
+        if (tomorrowMatches && tomorrowMatches.length > 0) {
+          fixtures.push(...tomorrowMatches);
+          for (const f of tomorrowMatches) {
+            MATCH_LOOKUP.set(Number(f.fixture.id), f);
+          }
+        }
+      } catch (e) {
+        console.warn('[predictions/today] ESPN error for tomorrow:', e.message);
+      }
     }
 
     // 2. Fallback to season fixtures
     if (fixtures.length === 0 && ALL_SEASON_FIXTURES.length > 0) {
-      fixtures = ALL_SEASON_FIXTURES.filter(f => f.fixture?.date?.slice(0, 10) === todayStr);
+      fixtures = ALL_SEASON_FIXTURES.filter(f => {
+        const d = f.fixture?.date?.slice(0, 10);
+        return d === todayStr || d === tomorrow;
+      });
     }
 
-    // 3. Fallback to any available upcoming fixtures if today has no matches yet
+    // 3. Fallback to any available upcoming fixtures if still empty
     if (fixtures.length === 0 && ALL_SEASON_FIXTURES.length > 0) {
       fixtures = ALL_SEASON_FIXTURES.slice(0, 15);
     }
 
-    const topFixtures = fixtures.slice(0, 15);
+    const topFixtures = fixtures.slice(0, 20);
     const predictions = [];
 
     for (const match of topFixtures) {
@@ -1770,7 +1789,19 @@ app.get('/predictions/:fixtureId', async (req, res) => {
     }
 
     if (!match) {
-      return res.status(404).json({ error: `Fixture ${fixtureId} not found` });
+      // Support query parameters ?home=TeamA&away=TeamB&league=Name
+      if (req.query.home || req.query.away) {
+        match = {
+          fixture: { id: fid },
+          teams: {
+            home: { name: req.query.home || 'Home Team' },
+            away: { name: req.query.away || 'Away Team' },
+          },
+          league: { name: req.query.league || 'Football League' },
+        };
+      } else {
+        return res.status(404).json({ error: `Fixture ${fixtureId} not found` });
+      }
     }
 
     const homeTeam = match.teams?.home;
@@ -1803,7 +1834,7 @@ app.get('/', (req, res) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LiveScore Pro - Real-Time Football Scores & Live TV Guide</title>
+  <title>GoalPulse - Live Football Scores & AI Match Forecasts</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 860px; margin: 40px auto; padding: 0 20px; color: #222; background: #08170e; }
     .card { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
@@ -1823,8 +1854,8 @@ app.get('/', (req, res) => {
 <body>
   <div class="card">
     <div class="badge">Official App Portal</div>
-    <h1>LiveScore Pro</h1>
-    <p>LiveScore Pro by <strong>Asdevelopments LTD</strong> delivers lightning-fast real-time football scores, verified starting lineups, interactive 3D tactical pitch views, in-depth match statistics, breaking football news, and an all-in-one Live Sports TV guide.</p>
+    <h1>GoalPulse</h1>
+    <p>GoalPulse by <strong>Asdevelopments LTD</strong> delivers lightning-fast real-time football scores, verified starting lineups, interactive 2D pitch views, in-depth match statistics, AI match forecasts, and an official TV & video highlights guide.</p>
     
     <div class="features">
       <div class="feat-card">
@@ -1832,16 +1863,16 @@ app.get('/', (req, res) => {
         <p>Instant goal updates, match clocks, cards, and kickoff notifications across 50+ global leagues.</p>
       </div>
       <div class="feat-card">
-        <h3>📋 3D Tactical Pitch</h3>
-        <p>Verified starting lineups, interactive formations (4-3-3, 4-2-3-1), and player position tracking.</p>
+        <h3>🤖 AI Match Forecasts</h3>
+        <p>Mathematical win probabilities, expected goals (xG), and tactical match breakdowns.</p>
       </div>
       <div class="feat-card">
         <h3>📊 In-Depth Analytics</h3>
         <p>Ball possession %, expected goals (xG), shots on target, and comprehensive head-to-head records.</p>
       </div>
       <div class="feat-card">
-        <h3>📺 Live TV & Streams</h3>
-        <p>Official match broadcast schedules, legal streaming channels, and community fan hubs.</p>
+        <h3>📺 TV Guide & Highlights</h3>
+        <p>Official match broadcast schedules, video highlights, and community fan hubs.</p>
       </div>
     </div>
 
@@ -1873,14 +1904,14 @@ app.get('/robots.txt', (req, res) => {
 });
 
 // ─── Terms of Service (Google Play & Legal Required) ──────────────────────────
-app.get('/terms', (req, res) => {
+const renderTerms = (req, res) => {
   res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terms of Service - LiveScore Pro</title>
+  <title>Terms of Service - GoalPulse</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #222; background: #fafafa; }
     h1 { color: #0d2818; border-bottom: 2px solid #00E676; padding-bottom: 10px; }
@@ -1899,32 +1930,32 @@ app.get('/terms', (req, res) => {
       <a href="/">&larr; Back to Home</a>
       <a href="/privacy">Privacy Policy</a>
     </div>
-    <h1>Terms of Service for LiveScore Pro</h1>
+    <h1>Terms of Service for GoalPulse</h1>
     <div class="updated">Last updated: November 2026</div>
 
-    <p>Welcome to LiveScore Pro. By accessing, downloading, or using the LiveScore Pro mobile application ("the App"), provided by <strong>Asdevelopments LTD</strong> ("we", "our", or "us"), you agree to be bound by these Terms of Service ("Terms").</p>
+    <p>Welcome to GoalPulse. By accessing, downloading, or using the GoalPulse mobile application ("the App"), provided by <strong>Asdevelopments LTD</strong> ("we", "our", or "us"), you agree to be bound by these Terms of Service ("Terms").</p>
 
     <h2>1. Sports Data & Information Service Disclaimer</h2>
-    <p>LiveScore Pro delivers real-time football scores, match fixtures, lineups, statistics, and sports broadcasting information for personal, informational, and entertainment purposes only.</p>
+    <p>GoalPulse delivers real-time football scores, match fixtures, lineups, statistics, and sports broadcasting information for personal, informational, and entertainment purposes only.</p>
     <ul>
       <li><strong>Data Latency:</strong> While we strive for instant delivery, real-time transmissions may experience delays depending on internet connection speed, technical provider feeds, and mobile network conditions.</li>
       <li><strong>No Warranty on Accuracy:</strong> All sports data is provided "as is". We make no warranties regarding 100% accuracy, uninterrupted uptime, or reliability of match details.</li>
-      <li><strong>No Gambling / Betting:</strong> LiveScore Pro does not host, process, or facilitate real-money gambling or betting transactions.</li>
+      <li><strong>No Gambling / Betting:</strong> GoalPulse does not host, process, or facilitate real-money gambling, sports betting, or wagers. AI predictions and statistical signals are purely educational models.</li>
     </ul>
 
-    <h2>2. Live TV & Third-Party Streaming Links</h2>
-    <p>The App provides an informational Live TV guide and links to third-party streaming channels and official broadcasting schedules.</p>
+    <h2>2. TV Guide & Official Match Broadcasts</h2>
+    <p>The App provides an informational TV broadcast guide and links to verified streaming channels and official broadcasting schedules.</p>
     <ul>
-      <li>External broadcasts and feeds are operated and hosted by third parties. LiveScore Pro does not host or store any unauthorized video streams.</li>
+      <li>External broadcasts and feeds are operated and hosted by third parties. GoalPulse does not host or store any unauthorized video streams.</li>
       <li>Users are solely responsible for complying with all applicable copyright and broadcasting laws in their respective country or jurisdiction.</li>
     </ul>
 
     <h2>3. Intellectual Property & Nominative Reference</h2>
-    <p>All software, proprietary algorithms, designs, and content within LiveScore Pro are the intellectual property of Asdevelopments LTD.</p>
-    <p>All club names, crests, competition titles, and third-party trademarks referenced in the App belong strictly to their respective owners and are displayed exclusively for factual identification and reporting purposes under fair use doctrine. LiveScore Pro is an independent application and is not sponsored by or affiliated with any football club, league, or federation unless explicitly stated.</p>
+    <p>All software, proprietary algorithms, designs, and content within GoalPulse are the intellectual property of Asdevelopments LTD.</p>
+    <p>All club names, crests, competition titles, and third-party trademarks referenced in the App belong strictly to their respective owners and are displayed exclusively for factual identification and reporting purposes under fair use doctrine. GoalPulse is an independent application and is not sponsored by or affiliated with any football club, league, or federation unless explicitly stated.</p>
 
     <h2>4. In-App Advertisements</h2>
-    <p>LiveScore Pro is supported by non-intrusive advertisements served through Google AdMob (including banners, interstitials, and voluntary rewarded ads). By using the App, you consent to the display of advertisements in compliance with Google Play Developer Policies.</p>
+    <p>GoalPulse is supported by non-intrusive advertisements served through Google AdMob (including banners, interstitials, and voluntary rewarded ads). By using the App, you consent to the display of advertisements in compliance with Google Play Developer Policies.</p>
 
     <h2>5. Push Notifications</h2>
     <p>You may elect to receive push notifications for goal updates, kickoff reminders, and breaking news. You can manage or disable push notifications at any time directly through the App settings or your device system settings.</p>
@@ -1938,17 +1969,20 @@ app.get('/terms', (req, res) => {
   </div>
 </body>
 </html>`);
-});
+};
+
+app.get('/terms', renderTerms);
+app.get('/terms-of-service', renderTerms);
 
 // ─── Privacy Policy (Google Play Store Required) ──────────────────────────────
-app.get('/privacy', (req, res) => {
+const renderPrivacy = (req, res) => {
   res.setHeader('Content-Type', 'text/html');
   res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Privacy Policy - LiveScore Pro</title>
+  <title>Privacy Policy - GoalPulse</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #222; background: #fafafa; }
     h1 { color: #0d2818; border-bottom: 2px solid #00E676; padding-bottom: 10px; }
@@ -1967,10 +2001,10 @@ app.get('/privacy', (req, res) => {
       <a href="/">&larr; Back to Home</a>
       <a href="/terms">Terms of Service</a>
     </div>
-    <h1>Privacy Policy for LiveScore Pro</h1>
+    <h1>Privacy Policy for GoalPulse</h1>
     <div class="updated">Last updated: November 2026</div>
 
-    <p>LiveScore Pro ("we", "our", or "us"), provided by <strong>Asdevelopments LTD</strong>, is dedicated to protecting your privacy. This Privacy Policy describes how your information is handled when using our mobile application.</p>
+    <p>GoalPulse ("we", "our", or "us"), provided by <strong>Asdevelopments LTD</strong>, is dedicated to protecting your privacy. This Privacy Policy describes how your information is handled when using our mobile application.</p>
 
     <h2>1. Information We Collect</h2>
     <p>We collect minimal data required to provide real-time sports updates:</p>
@@ -1998,7 +2032,10 @@ app.get('/privacy', (req, res) => {
   </div>
 </body>
 </html>`);
-});
+};
+
+app.get('/privacy', renderPrivacy);
+app.get('/privacy-policy', renderPrivacy);
 
 // ─── 404 ─────────────────────────────────────────────────────────────────────
 app.use((req, res) => {
@@ -2007,7 +2044,7 @@ app.use((req, res) => {
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`\n🚀 LiveScore Backend v2 running on port ${PORT}`);
+  console.log(`\n🚀 GoalPulse Backend v2 running on port ${PORT}`);
   console.log(`📋 Endpoints:`);
   console.log(`   GET /health`);
   console.log(`   GET /fixtures/live`);

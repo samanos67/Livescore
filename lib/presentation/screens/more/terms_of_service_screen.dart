@@ -72,10 +72,10 @@ class TermsOfServiceScreen extends StatelessWidget {
               'Email: support@asdevelopments.com',
             ),
             const SizedBox(height: 16),
-            Center(
+            const Center(
               child: Text(
                 'Last Updated: November 2026',
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.grey,
                   fontSize: 12,
                 ),

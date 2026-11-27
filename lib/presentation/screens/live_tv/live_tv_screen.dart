@@ -415,7 +415,7 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                   ),
                   onPressed: () async {
-                    final telegramUrl = ApiConstants.telegramChannelUrl;
+                    const telegramUrl = ApiConstants.telegramChannelUrl;
                     final uri = Uri.parse(telegramUrl);
                     if (await canLaunchUrl(uri)) {
                       await launchUrl(uri, mode: LaunchMode.externalApplication);

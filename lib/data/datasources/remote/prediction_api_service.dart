@@ -10,11 +10,24 @@ class PredictionApiService {
 
   String get _base => ApiConstants.backendUrl;
 
-  Future<MatchPredictionModel> getPredictionForFixture(int fixtureId, {bool refresh = false}) async {
+  Future<MatchPredictionModel> getPredictionForFixture(
+    int fixtureId, {
+    String? homeTeam,
+    String? awayTeam,
+    String? league,
+    bool refresh = false,
+  }) async {
     try {
+      final queryParams = <String, dynamic>{};
+      if (refresh) queryParams['refresh'] = 'true';
+      if (homeTeam != null && homeTeam.isNotEmpty) queryParams['home'] = homeTeam;
+      if (awayTeam != null && awayTeam.isNotEmpty) queryParams['away'] = awayTeam;
+      if (league != null && league.isNotEmpty) queryParams['league'] = league;
+
       final response = await dio.get(
-        '$_base/predictions/$fixtureId${refresh ? "?refresh=true" : ""}',
-        options: Options(receiveTimeout: const Duration(seconds: 15)),
+        '$_base/predictions/$fixtureId',
+        queryParameters: queryParams.isNotEmpty ? queryParams : null,
+        options: Options(receiveTimeout: const Duration(seconds: 35)),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -37,7 +50,7 @@ class PredictionApiService {
     try {
       final response = await dio.get(
         '$_base/predictions/today${refresh ? "?refresh=true" : ""}',
-        options: Options(receiveTimeout: const Duration(seconds: 20)),
+        options: Options(receiveTimeout: const Duration(seconds: 35)),
       );
 
       if (response.statusCode == 200 && response.data != null) {

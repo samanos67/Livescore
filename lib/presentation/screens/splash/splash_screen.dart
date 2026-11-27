@@ -216,7 +216,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'v1.0.3',
+                  'v1.0.0',
                   style: TextStyle(
                     color: Colors.grey.withOpacity(0.6),
                     fontSize: 11,

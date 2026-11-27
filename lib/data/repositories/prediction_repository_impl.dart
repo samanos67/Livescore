@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
 import '../../core/errors/failures.dart';
-import '../../core/errors/exceptions.dart';
 import '../../domain/entities/match_prediction.dart';
 import '../../domain/repositories/prediction_repository.dart';
 import '../datasources/remote/prediction_api_service.dart';
+import '../../core/utils/prediction_calculator.dart';
 
 class _CacheEntry<T> {
   final T data;
@@ -23,7 +23,13 @@ class PredictionRepositoryImpl implements PredictionRepository {
   PredictionRepositoryImpl(this.remoteDataSource);
 
   @override
-  Future<Either<Failure, MatchPrediction>> getPredictionForFixture(int fixtureId, {bool refresh = false}) async {
+  Future<Either<Failure, MatchPrediction>> getPredictionForFixture(
+    int fixtureId, {
+    String? homeTeam,
+    String? awayTeam,
+    String? league,
+    bool refresh = false,
+  }) async {
     if (!refresh) {
       final cached = _fixtureCache[fixtureId];
       if (cached != null && !cached.isExpired) {
@@ -32,13 +38,29 @@ class PredictionRepositoryImpl implements PredictionRepository {
     }
 
     try {
-      final prediction = await remoteDataSource.getPredictionForFixture(fixtureId, refresh: refresh);
+      final prediction = await remoteDataSource.getPredictionForFixture(
+        fixtureId,
+        homeTeam: homeTeam,
+        awayTeam: awayTeam,
+        league: league,
+        refresh: refresh,
+      );
       _fixtureCache[fixtureId] = _CacheEntry(prediction, _predictionTtl);
       return Right(prediction);
-    } on ServerException {
-      return const Left(ServerFailure('Could not generate AI prediction for this fixture.'));
     } catch (e) {
-      return Left(NetworkFailure('Network Error: $e'));
+      // Deterministic client-side fallback calculation
+      try {
+        final fallback = PredictionCalculator.calculate(
+          fixtureId: fixtureId,
+          homeTeam: homeTeam ?? 'Home Team',
+          awayTeam: awayTeam ?? 'Away Team',
+          league: league,
+        );
+        _fixtureCache[fixtureId] = _CacheEntry(fallback, _predictionTtl);
+        return Right(fallback);
+      } catch (_) {
+        return const Left(ServerFailure('Could not generate AI prediction for this fixture.'));
+      }
     }
   }
 
@@ -55,12 +77,16 @@ class PredictionRepositoryImpl implements PredictionRepository {
       final list = await remoteDataSource.getTodayPredictions(refresh: refresh);
       if (list.isNotEmpty) {
         _todayCache = _CacheEntry(list, _predictionTtl);
+        return Right(list);
       }
-      return Right(list);
-    } on ServerException {
-      return const Left(ServerFailure('Could not fetch predictions for today.'));
-    } catch (e) {
-      return Left(NetworkFailure('Network Error: $e'));
+    } catch (_) {}
+
+    // Fallback to featured predictions if backend is unavailable or empty
+    final fallbackList = PredictionCalculator.getFeaturedPredictions();
+    if (fallbackList.isNotEmpty) {
+      _todayCache = _CacheEntry(fallbackList, _predictionTtl);
+      return Right(fallbackList);
     }
+    return const Left(ServerFailure('Could not fetch predictions for today.'));
   }
 }
