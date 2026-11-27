@@ -17,15 +17,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final favService = FavoritesService();
   await favService.init();
-  await NotificationService().init();
-  await AdMobService().init();
-  
-  // Preload ads
-  interstitialAdService.loadAd();
-  rewardedAdService.loadRewardedAd();
-  rewardedAdService.loadRewardedInterstitialAd();
   
   runApp(const ProviderScope(child: GoalPulseApp()));
+
+  // Initialize services in background without blocking app startup
+  NotificationService().init();
+  AdMobService().init().then((_) {
+    interstitialAdService.loadAd();
+    rewardedAdService.loadRewardedAd();
+    rewardedAdService.loadRewardedInterstitialAd();
+  });
 }
 
 class GoalPulseApp extends StatelessWidget {

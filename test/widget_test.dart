@@ -12,7 +12,7 @@ import 'package:livescore/main.dart';
 void main() {
   testWidgets('App launches smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const ProviderScope(child: LiveScoreApp()));
-    expect(find.byType(LiveScoreApp), findsOneWidget);
+    await tester.pumpWidget(const ProviderScope(child: GoalPulseApp()));
+    expect(find.byType(GoalPulseApp), findsOneWidget);
   });
 }

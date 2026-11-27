@@ -37,14 +37,20 @@ class _LineupsTabState extends ConsumerState<LineupsTab> {
     // Determine lineups to display
     List<Lineup> effectiveLineups = [];
 
-    final apiLineups = lineupsAsync.value ?? [];
-    if (apiLineups.isNotEmpty) {
-      effectiveLineups = apiLineups;
-    } else {
-      final homeSquad = homeSquadAsync.value ?? [];
-      final awaySquad = awaySquadAsync.value ?? [];
-      final homeL = _buildProbableLineup(widget.fixture.homeTeam, homeSquad);
-      final awayL = _buildProbableLineup(widget.fixture.awayTeam, awaySquad);
+    try {
+      final apiLineups = lineupsAsync.valueOrNull ?? [];
+      if (apiLineups.isNotEmpty) {
+        effectiveLineups = apiLineups;
+      } else {
+        final homeSquad = homeSquadAsync.valueOrNull ?? [];
+        final awaySquad = awaySquadAsync.valueOrNull ?? [];
+        final homeL = _buildProbableLineup(widget.fixture.homeTeam, homeSquad);
+        final awayL = _buildProbableLineup(widget.fixture.awayTeam, awaySquad);
+        effectiveLineups = [homeL, awayL];
+      }
+    } catch (_) {
+      final homeL = _buildProbableLineup(widget.fixture.homeTeam, const []);
+      final awayL = _buildProbableLineup(widget.fixture.awayTeam, const []);
       effectiveLineups = [homeL, awayL];
     }
 
@@ -183,10 +189,10 @@ class _LineupsTabState extends ConsumerState<LineupsTab> {
   }
 
   Lineup _buildProbableLineup(Team team, List<domain_player.Player> squad) {
-    final gks = squad.where((p) => p.position.toLowerCase().contains('goal') || p.position == 'GK').toList();
-    final defs = squad.where((p) => p.position.toLowerCase().contains('def') || ['CB', 'LB', 'RB', 'D'].contains(p.position)).toList();
-    final mids = squad.where((p) => p.position.toLowerCase().contains('mid') || ['CM', 'CAM', 'DM', 'M'].contains(p.position)).toList();
-    final fwds = squad.where((p) => p.position.toLowerCase().contains('forw') || p.position.toLowerCase().contains('strik') || p.position.toLowerCase().contains('offen') || ['LW', 'RW', 'F', 'CF', 'ST'].contains(p.position)).toList();
+    final gks = squad.where((p) => (p.position.isNotEmpty && p.position.toLowerCase().contains('goal')) || p.position == 'GK').toList();
+    final defs = squad.where((p) => (p.position.isNotEmpty && p.position.toLowerCase().contains('def')) || ['CB', 'LB', 'RB', 'D'].contains(p.position)).toList();
+    final mids = squad.where((p) => (p.position.isNotEmpty && p.position.toLowerCase().contains('mid')) || ['CM', 'CAM', 'DM', 'M'].contains(p.position)).toList();
+    final fwds = squad.where((p) => (p.position.isNotEmpty && (p.position.toLowerCase().contains('forw') || p.position.toLowerCase().contains('strik') || p.position.toLowerCase().contains('offen'))) || ['LW', 'RW', 'F', 'CF', 'ST'].contains(p.position)).toList();
 
     final gk = gks.isNotEmpty ? gks.first : (squad.isNotEmpty ? squad.first : null);
     final dList = defs.take(4).toList();
