@@ -1,37 +1,37 @@
 require('dotenv').config();
-const express   = require('express');
-const cors      = require('cors');
-const axios     = require('axios');
+const express = require('express');
+const cors = require('cors');
+const axios = require('axios');
 const NodeCache = require('node-cache');
 const RSSParser = require('rss-parser');
 const espnService = require('./espnService');
 const predictionService = require('./predictionService');
 
-const app    = express();
-const PORT   = process.env.PORT || 3000;
+const app = express();
+const PORT = process.env.PORT || 3000;
 const parser = new RSSParser({ timeout: 10000 });
 
 // ─── API Keys ─────────────────────────────────────────────────────────────────
 const FOOTBALL_DATA_KEY = process.env.FOOTBALL_DATA_API_KEY;
-const API_FOOTBALL_KEY  = process.env.API_FOOTBALL_KEY;
-const YOUTUBE_API_KEY   = process.env.YOUTUBE_API_KEY || 'AIzaSyA1D3kBxN8i4pkom9h1hhAGigp7bhkkPCo';
+const API_FOOTBALL_KEY = process.env.API_FOOTBALL_KEY;
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY || 'AIzaSyA1D3kBxN8i4pkom9h1hhAGigp7bhkkPCo';
 
 // ─── Cache ────────────────────────────────────────────────────────────────────
 const cache = new NodeCache({ stdTTL: 30, checkperiod: 10 });
 
 const TTL = {
-  LIVE:        3,              // 3 seconds (instant live scores)
-  FIXTURES:    3600 * 6,       // 6 hours
-  STANDINGS:   3600 * 6,       // 6 hours (was 24h — now shorter to pick up live updates)
-  LINEUPS:     3600 * 24,      // 24 hours
-  STATS:       5,              // 5 seconds (instant live match stats)
-  EVENTS:      4,              // 4 seconds (instant live match timeline/goals)
-  H2H:         3600 * 24 * 7,  // 7 days
-  TEAM:        3600 * 24,      // 24 hours
-  SQUAD:       3600 * 24 * 7,  // 7 days
-  TEAM_FIX:    3600 * 6,       // 6 hours
-  NEWS:        60 * 30,        // 30 minutes
-  HIGHLIGHTS:  3600 * 6,       // 6 hours
+  LIVE: 3,              // 3 seconds (instant live scores)
+  FIXTURES: 3600 * 6,       // 6 hours
+  STANDINGS: 3600 * 6,       // 6 hours (was 24h — now shorter to pick up live updates)
+  LINEUPS: 3600 * 24,      // 24 hours
+  STATS: 5,              // 5 seconds (instant live match stats)
+  EVENTS: 4,              // 4 seconds (instant live match timeline/goals)
+  H2H: 3600 * 24 * 7,  // 7 days
+  TEAM: 3600 * 24,      // 24 hours
+  SQUAD: 3600 * 24 * 7,  // 7 days
+  TEAM_FIX: 3600 * 6,       // 6 hours
+  NEWS: 60 * 30,        // 30 minutes
+  HIGHLIGHTS: 3600 * 6,       // 6 hours
   PREDICTIONS: 3600 * 6,       // 6 hours
 };
 
@@ -46,7 +46,7 @@ const apiFootballClient = axios.create({
   baseURL: 'https://v3.football.api-sports.io',
   headers: {
     'x-apisports-key': API_FOOTBALL_KEY,
-    'x-rapidapi-key':  API_FOOTBALL_KEY,
+    'x-rapidapi-key': API_FOOTBALL_KEY,
     'x-rapidapi-host': 'v3.football.api-sports.io',
   },
   timeout: 15000,
@@ -69,116 +69,116 @@ app.use(express.json());
 // ─── League ID Maps ───────────────────────────────────────────────────────────
 // API-Football leagueId → Football-Data.org competition code
 const LEAGUE_MAP_FD = {
-  39:  'PL',   // Premier League
+  39: 'PL',   // Premier League
   140: 'PD',   // La Liga
   135: 'SA',   // Serie A
-  78:  'BL1',  // Bundesliga
-  61:  'FL1',  // Ligue 1
-  2:   'CL',   // Champions League
-  3:   'EL',   // Europa League
-  45:  'FAC',  // FA Cup
+  78: 'BL1',  // Bundesliga
+  61: 'FL1',  // Ligue 1
+  2: 'CL',   // Champions League
+  3: 'EL',   // Europa League
+  45: 'FAC',  // FA Cup
   848: 'ECCO', // Conference League (approx)
 };
 
 // API-Football leagueId → TheSportsDB league ID
 const LEAGUE_MAP_TSDB = {
-  39:  4328,  // Premier League
+  39: 4328,  // Premier League
   140: 4335,  // La Liga
   135: 4332,  // Serie A
-  78:  4331,  // Bundesliga
-  61:  4334,  // Ligue 1
-  2:   4480,  // UEFA Champions League
+  78: 4331,  // Bundesliga
+  61: 4334,  // Ligue 1
+  2: 4480,  // UEFA Champions League
 };
 
 // Football-Data.org ID and API-Football teamId → TheSportsDB teamId
 const TEAM_MAP_TSDB = {
   // Premier League (Football-Data.org IDs)
-  57:   133604, // Arsenal
-  58:   133601, // Aston Villa
-  61:   133610, // Chelsea
-  62:   133605, // Everton
-  63:   133617, // Fulham
-  64:   133602, // Liverpool
-  65:   133613, // Manchester City
-  66:   133612, // Manchester United
-  67:   133615, // Newcastle United
-  73:   133616, // Tottenham Hotspur
-  76:   133607, // Wolverhampton Wanderers
-  354:  134777, // Crystal Palace
-  397:  133619, // Brighton & Hove Albion
-  402:  133626, // Brentford
-  351:  133624, // Nottingham Forest
-  563:  133618, // West Ham United
-  338:  133626, // Leicester City
-  340:  133623, // Southampton
-  349:  133629, // Ipswich Town
+  57: 133604, // Arsenal
+  58: 133601, // Aston Villa
+  61: 133610, // Chelsea
+  62: 133605, // Everton
+  63: 133617, // Fulham
+  64: 133602, // Liverpool
+  65: 133613, // Manchester City
+  66: 133612, // Manchester United
+  67: 133615, // Newcastle United
+  73: 133616, // Tottenham Hotspur
+  76: 133607, // Wolverhampton Wanderers
+  354: 134777, // Crystal Palace
+  397: 133619, // Brighton & Hove Albion
+  402: 133626, // Brentford
+  351: 133624, // Nottingham Forest
+  563: 133618, // West Ham United
+  338: 133626, // Leicester City
+  340: 133623, // Southampton
+  349: 133629, // Ipswich Town
   1044: 133627, // AFC Bournemouth
 
   // La Liga
-  81:   133739, // Barcelona
-  86:   133738, // Real Madrid
-  78:   133729, // Atletico Madrid
-  77:   133727, // Athletic Club
-  90:   133734, // Real Betis
-  92:   133735, // Real Sociedad
-  559:  133736, // Sevilla
-  558:  133744, // Celta Vigo
-  263:  133742, // Alaves
-  264:  133740, // Espanyol
-  298:  133743, // Girona
+  81: 133739, // Barcelona
+  86: 133738, // Real Madrid
+  78: 133729, // Atletico Madrid
+  77: 133727, // Athletic Club
+  90: 133734, // Real Betis
+  92: 133735, // Real Sociedad
+  559: 133736, // Sevilla
+  558: 133744, // Celta Vigo
+  263: 133742, // Alaves
+  264: 133740, // Espanyol
+  298: 133743, // Girona
 
   // Bundesliga
-  5:    133664, // Bayern Munich
-  4:    133663, // Borussia Dortmund
-  3:    133665, // Bayer Leverkusen
-  28:   133667, // RB Leipzig
-  19:   133669, // Eintracht Frankfurt
-  11:   133671, // VfL Wolfsburg
-  18:   133673, // Borussia Monchengladbach
-  15:   133674, // FSV Mainz 05
-  16:   133675, // FC Augsburg
+  5: 133664, // Bayern Munich
+  4: 133663, // Borussia Dortmund
+  3: 133665, // Bayer Leverkusen
+  28: 133667, // RB Leipzig
+  19: 133669, // Eintracht Frankfurt
+  11: 133671, // VfL Wolfsburg
+  18: 133673, // Borussia Monchengladbach
+  15: 133674, // FSV Mainz 05
+  16: 133675, // FC Augsburg
 
   // Serie A
-  109:  133676, // Juventus
-  108:  133681, // Inter Milan
-  98:   133670, // AC Milan
-  99:   133678, // Fiorentina
-  100:  133679, // AS Roma
-  110:  133680, // Lazio
-  113:  133682, // Napoli
-  102:  133683, // Atalanta
-  103:  133684, // Bologna
-  104:  133685, // Cagliari
+  109: 133676, // Juventus
+  108: 133681, // Inter Milan
+  98: 133670, // AC Milan
+  99: 133678, // Fiorentina
+  100: 133679, // AS Roma
+  110: 133680, // Lazio
+  113: 133682, // Napoli
+  102: 133683, // Atalanta
+  103: 133684, // Bologna
+  104: 133685, // Cagliari
 
   // Ligue 1
-  524:  133707, // Paris Saint-Germain
-  516:  133705, // Marseille
-  523:  133706, // Lyon
-  548:  133704, // Monaco
-  521:  133708, // Lille
-  529:  133709, // Rennes
-  518:  133710, // Montpellier
-  522:  133711, // Nice
-  547:  133712, // Reims
+  524: 133707, // Paris Saint-Germain
+  516: 133705, // Marseille
+  523: 133706, // Lyon
+  548: 133704, // Monaco
+  521: 133708, // Lille
+  529: 133709, // Rennes
+  518: 133710, // Montpellier
+  522: 133711, // Nice
+  547: 133712, // Reims
 
   // API-Football legacy ID aliases
-  33:   133612, // Manchester United
-  40:   133602, // Liverpool
-  42:   133613, // Manchester City
-  47:   133616, // Tottenham
-  49:   133610, // Chelsea
-  50:   133602, // Liverpool
-  51:   133619, // Brighton
-  52:   134777, // Crystal Palace
-  157:  133664, // Bayern
-  165:  133663, // Dortmund
-  496:  133676, // Juventus
-  505:  133681, // Inter
+  33: 133612, // Manchester United
+  40: 133602, // Liverpool
+  42: 133613, // Manchester City
+  47: 133616, // Tottenham
+  49: 133610, // Chelsea
+  50: 133602, // Liverpool
+  51: 133619, // Brighton
+  52: 134777, // Crystal Palace
+  157: 133664, // Bayern
+  165: 133663, // Dortmund
+  496: 133676, // Juventus
+  505: 133681, // Inter
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function getCached(key)            { return cache.get(key); }
-function setCache(key, val, ttl)   { cache.set(key, val, ttl); }
+function getCached(key) { return cache.get(key); }
+function setCache(key, val, ttl) { cache.set(key, val, ttl); }
 
 // In-memory index of all seen matches by id for instant match details lookup
 const MATCH_LOOKUP = new Map();
@@ -186,50 +186,50 @@ let ALL_SEASON_FIXTURES = [];
 
 // Normalize Football-Data.org match → unified fixture shape
 function normalizeFDFixture(match) {
-  const homeScore  = match.score?.fullTime?.home  ?? match.score?.halfTime?.home  ?? null;
-  const awayScore  = match.score?.fullTime?.away  ?? match.score?.halfTime?.away  ?? null;
-  const isLive     = ['IN_PLAY', 'PAUSED', 'HALF_TIME'].includes(match.status);
+  const homeScore = match.score?.fullTime?.home ?? match.score?.halfTime?.home ?? null;
+  const awayScore = match.score?.fullTime?.away ?? match.score?.halfTime?.away ?? null;
+  const isLive = ['IN_PLAY', 'PAUSED', 'HALF_TIME'].includes(match.status);
   const isFinished = ['FINISHED', 'AWARDED'].includes(match.status);
 
   const STATUS = {
-    IN_PLAY:   { short: '1H',  long: '1st Half'       },
-    PAUSED:    { short: 'HT',  long: 'Halftime'       },
-    HALF_TIME: { short: 'HT',  long: 'Halftime'       },
-    FINISHED:  { short: 'FT',  long: 'Match Finished' },
-    TIMED:     { short: 'NS',  long: 'Not Started'    },
-    SCHEDULED: { short: 'NS',  long: 'Not Started'    },
-    POSTPONED: { short: 'PST', long: 'Postponed'      },
-    CANCELLED: { short: 'CANC',long: 'Cancelled'      },
+    IN_PLAY: { short: '1H', long: '1st Half' },
+    PAUSED: { short: 'HT', long: 'Halftime' },
+    HALF_TIME: { short: 'HT', long: 'Halftime' },
+    FINISHED: { short: 'FT', long: 'Match Finished' },
+    TIMED: { short: 'NS', long: 'Not Started' },
+    SCHEDULED: { short: 'NS', long: 'Not Started' },
+    POSTPONED: { short: 'PST', long: 'Postponed' },
+    CANCELLED: { short: 'CANC', long: 'Cancelled' },
   };
   const st = STATUS[match.status] ?? { short: 'NS', long: 'Not Started' };
 
   const fixtureObj = {
     fixture: {
-      id:      match.id,
-      date:    match.utcDate,
-      status:  { short: st.short, long: st.long, elapsed: isLive ? 45 : null },
+      id: match.id,
+      date: match.utcDate,
+      status: { short: st.short, long: st.long, elapsed: isLive ? 45 : null },
       referee: match.referees?.[0]?.name ?? '',
-      venue:   { name: match.venue ?? '', city: '' },
+      venue: { name: match.venue ?? '', city: '' },
     },
     league: {
-      id:      match.competition?.id ?? 0,
-      name:    match.competition?.name ?? '',
+      id: match.competition?.id ?? 0,
+      name: match.competition?.name ?? '',
       country: match.area?.name ?? '',
-      logo:    match.competition?.emblem ?? '',
-      flag:    '',
-      round:   match.matchday ? `Regular Season - ${match.matchday}` : '',
+      logo: match.competition?.emblem ?? '',
+      flag: '',
+      round: match.matchday ? `Regular Season - ${match.matchday}` : '',
     },
     teams: {
       home: {
-        id:     match.homeTeam?.id ?? 0,
-        name:   match.homeTeam?.shortName ?? match.homeTeam?.name ?? '',
-        logo:   match.homeTeam?.crest ?? '',
+        id: match.homeTeam?.id ?? 0,
+        name: match.homeTeam?.shortName ?? match.homeTeam?.name ?? '',
+        logo: match.homeTeam?.crest ?? '',
         winner: isFinished ? (homeScore > awayScore) : null,
       },
       away: {
-        id:     match.awayTeam?.id ?? 0,
-        name:   match.awayTeam?.shortName ?? match.awayTeam?.name ?? '',
-        logo:   match.awayTeam?.crest ?? '',
+        id: match.awayTeam?.id ?? 0,
+        name: match.awayTeam?.shortName ?? match.awayTeam?.name ?? '',
+        logo: match.awayTeam?.crest ?? '',
         winner: isFinished ? (awayScore > homeScore) : null,
       },
     },
@@ -248,42 +248,42 @@ function normalizeFDFixture(match) {
 // Normalize TheSportsDB event → unified fixture shape
 function normalizeTSDBEvent(e) {
   const isFinished = e.strStatus === 'FT' || e.strStatus === 'Match Finished';
-  const isLive     = ['1H', '2H', 'HT', 'LIVE', 'In Progress'].includes(e.strStatus);
-  const homeScore  = e.intHomeScore != null ? parseInt(e.intHomeScore) : null;
-  const awayScore  = e.intAwayScore != null ? parseInt(e.intAwayScore) : null;
-  const eventId    = parseInt(e.idEvent) || 900000 + Math.floor(Math.random() * 99999);
+  const isLive = ['1H', '2H', 'HT', 'LIVE', 'In Progress'].includes(e.strStatus);
+  const homeScore = e.intHomeScore != null ? parseInt(e.intHomeScore) : null;
+  const awayScore = e.intAwayScore != null ? parseInt(e.intAwayScore) : null;
+  const eventId = parseInt(e.idEvent) || 900000 + Math.floor(Math.random() * 99999);
 
   const fixtureObj = {
     fixture: {
-      id:      eventId,
-      date:    e.strTimestamp || `${e.dateEvent}T${e.strTime || '15:00:00'}Z`,
-      status:  {
-        short:   isFinished ? 'FT' : (isLive ? 'LIVE' : 'NS'),
-        long:    e.strStatus || (isFinished ? 'Match Finished' : 'Not Started'),
+      id: eventId,
+      date: e.strTimestamp || `${e.dateEvent}T${e.strTime || '15:00:00'}Z`,
+      status: {
+        short: isFinished ? 'FT' : (isLive ? 'LIVE' : 'NS'),
+        long: e.strStatus || (isFinished ? 'Match Finished' : 'Not Started'),
         elapsed: isLive ? 45 : null,
       },
       referee: e.strOfficial || '',
-      venue:   { name: e.strVenue || '', city: e.strCity || '' },
+      venue: { name: e.strVenue || '', city: e.strCity || '' },
     },
     league: {
-      id:      parseInt(e.idLeague) || 0,
-      name:    e.strLeague || 'International Soccer',
+      id: parseInt(e.idLeague) || 0,
+      name: e.strLeague || 'International Soccer',
       country: e.strCountry || '',
-      logo:    e.strLeagueBadge || '',
-      flag:    '',
-      round:   e.intRound ? `Round ${e.intRound}` : '',
+      logo: e.strLeagueBadge || '',
+      flag: '',
+      round: e.intRound ? `Round ${e.intRound}` : '',
     },
     teams: {
       home: {
-        id:     parseInt(e.idHomeTeam) || 0,
-        name:   e.strHomeTeam || 'Home',
-        logo:   e.strHomeTeamBadge || '',
+        id: parseInt(e.idHomeTeam) || 0,
+        name: e.strHomeTeam || 'Home',
+        logo: e.strHomeTeamBadge || '',
         winner: isFinished ? (homeScore > awayScore) : null,
       },
       away: {
-        id:     parseInt(e.idAwayTeam) || 0,
-        name:   e.strAwayTeam || 'Away',
-        logo:   e.strAwayTeamBadge || '',
+        id: parseInt(e.idAwayTeam) || 0,
+        name: e.strAwayTeam || 'Away',
+        logo: e.strAwayTeamBadge || '',
         winner: isFinished ? (awayScore > homeScore) : null,
       },
     },
@@ -304,10 +304,10 @@ function normalizeTSDBEvent(e) {
 // Health
 app.get('/health', (req, res) => {
   res.json({
-    status:     'ok',
-    uptime:     Math.floor(process.uptime()),
+    status: 'ok',
+    uptime: Math.floor(process.uptime()),
     cache_keys: cache.keys().length,
-    timestamp:  new Date().toISOString(),
+    timestamp: new Date().toISOString(),
   });
 });
 
@@ -346,7 +346,7 @@ async function preloadAllFixtures() {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/fixtures/live', async (req, res) => {
   const cacheKey = 'live_fixtures';
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -380,7 +380,7 @@ app.get('/fixtures/live', async (req, res) => {
     }
 
     // 3. Fallback: API-Football live
-    const fb   = await apiFootballClient.get('/fixtures', { params: { live: 'all' } }).catch(() => null);
+    const fb = await apiFootballClient.get('/fixtures', { params: { live: 'all' } }).catch(() => null);
     const data = fb?.data?.response ?? [];
     for (const f of data) {
       if (f.fixture?.id) MATCH_LOOKUP.set(Number(f.fixture.id), f);
@@ -398,9 +398,9 @@ app.get('/fixtures/live', async (req, res) => {
 // Source: Open World Feed (Full Day) → Season Cache → TSDB → API-Football
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/fixtures/date/:date', async (req, res) => {
-  const { date }  = req.params;
-  const cacheKey  = `fixtures_${date}`;
-  const cached    = getCached(cacheKey);
+  const { date } = req.params;
+  const cacheKey = `fixtures_${date}`;
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -447,7 +447,7 @@ app.get('/fixtures/date/:date', async (req, res) => {
     }
 
     // 4. Fallback: API-Football
-    const fb   = await apiFootballClient.get('/fixtures', { params: { date } }).catch(() => null);
+    const fb = await apiFootballClient.get('/fixtures', { params: { date } }).catch(() => null);
     const data = fb?.data?.response ?? [];
     for (const f of data) {
       if (f.fixture?.id) MATCH_LOOKUP.set(Number(f.fixture.id), f);
@@ -469,7 +469,7 @@ app.get('/fixtures/range', async (req, res) => {
   if (!from || !to) return res.status(400).json({ error: 'from and to query params required' });
 
   const cacheKey = `fixtures_range_${from}_${to}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -496,38 +496,38 @@ app.get('/fixtures/range', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/standings/:leagueId/:season', async (req, res) => {
   const leagueId = parseInt(req.params.leagueId);
-  const season   = parseInt(req.params.season);
+  const season = parseInt(req.params.season);
   const cacheKey = `standings_${leagueId}_${season}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   // 1. Football-Data.org — full table, most accurate, current season
   const fdCode = LEAGUE_MAP_FD[leagueId];
   if (fdCode) {
     try {
-      const r         = await footballDataClient.get(`/competitions/${fdCode}/standings`);
+      const r = await footballDataClient.get(`/competitions/${fdCode}/standings`);
       const tableData = r.data?.standings?.[0]?.table ?? [];
       if (tableData.length > 0) {
         const normalized = tableData.map((entry, idx) => ({
-          rank:        entry.position ?? idx + 1,
+          rank: entry.position ?? idx + 1,
           team: {
-            id:   entry.team?.id ?? 0,
+            id: entry.team?.id ?? 0,
             name: entry.team?.shortName ?? entry.team?.name ?? '',
             logo: entry.team?.crest ?? '',
           },
-          points:      entry.points ?? 0,
-          goalsDiff:   entry.goalDifference ?? 0,
-          group:       'Regular Season',
-          form:        '',
-          status:      'same',
+          points: entry.points ?? 0,
+          goalsDiff: entry.goalDifference ?? 0,
+          group: 'Regular Season',
+          form: '',
+          status: 'same',
           description: '',
           all: {
             played: entry.playedGames ?? 0,
-            win:    entry.won ?? 0,
-            draw:   entry.draw ?? 0,
-            lose:   entry.lost ?? 0,
+            win: entry.won ?? 0,
+            draw: entry.draw ?? 0,
+            lose: entry.lost ?? 0,
             goals: {
-              for:     entry.goalsFor ?? 0,
+              for: entry.goalsFor ?? 0,
               against: entry.goalsAgainst ?? 0,
             },
           },
@@ -546,25 +546,25 @@ app.get('/standings/:leagueId/:season', async (req, res) => {
       const r = await sportsDbClient.get('/lookuptable.php', { params: { l: tsdbId, s: seasonStr } });
       if (r.data?.table?.length > 0) {
         const standings = r.data.table.map(item => ({
-          rank:  parseInt(item.intRank ?? 0),
+          rank: parseInt(item.intRank ?? 0),
           team: {
-            id:   parseInt(item.idTeam ?? 0),
+            id: parseInt(item.idTeam ?? 0),
             name: item.strTeam ?? '',
             logo: item.strBadge ? `${item.strBadge}/tiny` : '',
           },
-          points:      parseInt(item.intPoints ?? 0),
-          goalsDiff:   parseInt(item.intGoalDifference ?? 0),
-          group:       'Regular Season',
-          form:        item.strForm ?? '',
-          status:      'same',
+          points: parseInt(item.intPoints ?? 0),
+          goalsDiff: parseInt(item.intGoalDifference ?? 0),
+          group: 'Regular Season',
+          form: item.strForm ?? '',
+          status: 'same',
           description: '',
           all: {
             played: parseInt(item.intPlayed ?? 0),
-            win:    parseInt(item.intWin ?? 0),
-            draw:   parseInt(item.intDraw ?? 0),
-            lose:   parseInt(item.intLoss ?? 0),
+            win: parseInt(item.intWin ?? 0),
+            draw: parseInt(item.intDraw ?? 0),
+            lose: parseInt(item.intLoss ?? 0),
             goals: {
-              for:     parseInt(item.intGoalsFor ?? 0),
+              for: parseInt(item.intGoalsFor ?? 0),
               against: parseInt(item.intGoalsAgainst ?? 0),
             },
           },
@@ -577,7 +577,7 @@ app.get('/standings/:leagueId/:season', async (req, res) => {
 
   // 3. API-Football last resort
   try {
-    const r         = await apiFootballClient.get('/standings', { params: { league: leagueId, season } });
+    const r = await apiFootballClient.get('/standings', { params: { league: leagueId, season } });
     const standings = r.data?.response?.[0]?.league?.standings?.[0] ?? [];
     setCache(cacheKey, standings, TTL.STANDINGS);
     return res.json({ response: standings, source: 'api-football-fallback' });
@@ -597,41 +597,41 @@ app.get('/standings/:leagueId/:season', async (req, res) => {
 // Source: TheSportsDB (mapped) → Football-Data.org + TheSportsDB search
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/teams/:teamId', async (req, res) => {
-  const teamId   = parseInt(req.params.teamId);
+  const teamId = parseInt(req.params.teamId);
   const cacheKey = `team_${teamId}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   // 1. Try TheSportsDB mapped ID
   const tsdbId = TEAM_MAP_TSDB[teamId];
   if (tsdbId) {
     try {
-      const r    = await sportsDbClient.get('/lookupteam.php', { params: { id: tsdbId } });
+      const r = await sportsDbClient.get('/lookupteam.php', { params: { id: tsdbId } });
       const team = r.data?.teams?.[0];
       if (team) {
         const data = {
-          id:          teamId,
-          tsdbId:      tsdbId,
-          name:        team.strTeam ?? '',
-          shortName:   team.strTeamShort ?? '',
-          logo:        team.strTeamBadge ?? '',
-          banner:      team.strTeamBanner ?? '',
-          jersey:      team.strTeamJersey ?? '',
-          stadium:     team.strStadium ?? '',
+          id: teamId,
+          tsdbId: tsdbId,
+          name: team.strTeam ?? '',
+          shortName: team.strTeamShort ?? '',
+          logo: team.strTeamBadge ?? '',
+          banner: team.strTeamBanner ?? '',
+          jersey: team.strTeamJersey ?? '',
+          stadium: team.strStadium ?? '',
           stadiumCapacity: team.intStadiumCapacity ?? '',
           stadiumLocation: team.strStadiumLocation ?? '',
-          stadiumImage:    team.strStadiumThumb ?? '',
-          city:        team.strCity ?? '',
-          country:     team.strCountry ?? '',
-          founded:     team.intFormedYear ?? '',
-          manager:     team.strManager ?? '',
+          stadiumImage: team.strStadiumThumb ?? '',
+          city: team.strCity ?? '',
+          country: team.strCountry ?? '',
+          founded: team.intFormedYear ?? '',
+          manager: team.strManager ?? '',
           description: team.strDescriptionEN ?? '',
-          website:     team.strWebsite ?? '',
-          facebook:    team.strFacebook ?? '',
-          twitter:     team.strTwitter ?? '',
-          instagram:   team.strInstagram ?? '',
-          youtube:     team.strYoutube ?? '',
-          colours:     team.strColour1 ? [team.strColour1, team.strColour2, team.strColour3].filter(Boolean) : [],
+          website: team.strWebsite ?? '',
+          facebook: team.strFacebook ?? '',
+          twitter: team.strTwitter ?? '',
+          instagram: team.strInstagram ?? '',
+          youtube: team.strYoutube ?? '',
+          colours: team.strColour1 ? [team.strColour1, team.strColour2, team.strColour3].filter(Boolean) : [],
         };
         setCache(cacheKey, data, TTL.TEAM);
         return res.json({ response: data, source: 'thesportsdb' });
@@ -644,7 +644,7 @@ app.get('/teams/:teamId', async (req, res) => {
   try {
     const r = await footballDataClient.get(`/teams/${teamId}`);
     fdTeam = r.data;
-  } catch (_) {}
+  } catch (_) { }
 
   if (fdTeam) {
     let tsdbExtra = null;
@@ -654,7 +654,7 @@ app.get('/teams/:teamId', async (req, res) => {
         const cleanName = encodeURIComponent(searchName.replace(/\s+(FC|AFC|CF|Calcio|BC)\b/gi, '').trim());
         const tr = await sportsDbClient.get(`/searchteams.php?t=${cleanName}`);
         tsdbExtra = tr.data?.teams?.[0];
-      } catch (_) {}
+      } catch (_) { }
     }
 
     const colours = (fdTeam.clubColors ?? '')
@@ -663,28 +663,28 @@ app.get('/teams/:teamId', async (req, res) => {
       .filter(Boolean);
 
     const data = {
-      id:          teamId,
-      tsdbId:      tsdbExtra?.idTeam ?? null,
-      name:        fdTeam.name ?? '',
-      shortName:   fdTeam.shortName ?? '',
-      logo:        fdTeam.crest ?? tsdbExtra?.strTeamBadge ?? '',
-      banner:      tsdbExtra?.strTeamBanner ?? '',
-      jersey:      tsdbExtra?.strTeamJersey ?? '',
-      stadium:     fdTeam.venue ?? tsdbExtra?.strStadium ?? '',
+      id: teamId,
+      tsdbId: tsdbExtra?.idTeam ?? null,
+      name: fdTeam.name ?? '',
+      shortName: fdTeam.shortName ?? '',
+      logo: fdTeam.crest ?? tsdbExtra?.strTeamBadge ?? '',
+      banner: tsdbExtra?.strTeamBanner ?? '',
+      jersey: tsdbExtra?.strTeamJersey ?? '',
+      stadium: fdTeam.venue ?? tsdbExtra?.strStadium ?? '',
       stadiumCapacity: tsdbExtra?.intStadiumCapacity ?? '',
       stadiumLocation: tsdbExtra?.strStadiumLocation ?? '',
-      stadiumImage:    tsdbExtra?.strStadiumThumb ?? '',
-      city:        tsdbExtra?.strCity ?? fdTeam.address ?? '',
-      country:     tsdbExtra?.strCountry ?? '',
-      founded:     fdTeam.founded ? `${fdTeam.founded}` : (tsdbExtra?.intFormedYear ?? ''),
-      manager:     fdTeam.coach?.name ?? tsdbExtra?.strManager ?? '',
+      stadiumImage: tsdbExtra?.strStadiumThumb ?? '',
+      city: tsdbExtra?.strCity ?? fdTeam.address ?? '',
+      country: tsdbExtra?.strCountry ?? '',
+      founded: fdTeam.founded ? `${fdTeam.founded}` : (tsdbExtra?.intFormedYear ?? ''),
+      manager: fdTeam.coach?.name ?? tsdbExtra?.strManager ?? '',
       description: tsdbExtra?.strDescriptionEN ?? `${fdTeam.name} is a professional football club founded in ${fdTeam.founded || 'the past'}. Venue: ${fdTeam.venue || 'Home Stadium'}.`,
-      website:     fdTeam.website ?? tsdbExtra?.strWebsite ?? '',
-      facebook:    tsdbExtra?.strFacebook ?? '',
-      twitter:     tsdbExtra?.strTwitter ?? '',
-      instagram:   tsdbExtra?.strInstagram ?? '',
-      youtube:     tsdbExtra?.strYoutube ?? '',
-      colours:     colours.length > 0 ? colours : (tsdbExtra?.strColour1 ? [tsdbExtra.strColour1, tsdbExtra.strColour2].filter(Boolean) : ['#E10600', '#FFFFFF']),
+      website: fdTeam.website ?? tsdbExtra?.strWebsite ?? '',
+      facebook: tsdbExtra?.strFacebook ?? '',
+      twitter: tsdbExtra?.strTwitter ?? '',
+      instagram: tsdbExtra?.strInstagram ?? '',
+      youtube: tsdbExtra?.strYoutube ?? '',
+      colours: colours.length > 0 ? colours : (tsdbExtra?.strColour1 ? [tsdbExtra.strColour1, tsdbExtra.strColour2].filter(Boolean) : ['#E10600', '#FFFFFF']),
     };
 
     setCache(cacheKey, data, TTL.TEAM);
@@ -693,20 +693,20 @@ app.get('/teams/:teamId', async (req, res) => {
 
   // 3. Fallback: API-Football if available
   try {
-    const r    = await apiFootballClient.get('/teams', { params: { id: teamId } });
+    const r = await apiFootballClient.get('/teams', { params: { id: teamId } });
     const team = r.data?.response?.[0];
     if (team) {
       const data = {
-        id:          teamId,
-        name:        team.team?.name ?? '',
-        logo:        team.team?.logo ?? '',
-        country:     team.team?.country ?? '',
-        founded:     team.team?.founded ?? '',
-        stadium:     team.venue?.name ?? '',
-        city:        team.venue?.city ?? '',
+        id: teamId,
+        name: team.team?.name ?? '',
+        logo: team.team?.logo ?? '',
+        country: team.team?.country ?? '',
+        founded: team.team?.founded ?? '',
+        stadium: team.venue?.name ?? '',
+        city: team.venue?.city ?? '',
         description: '',
-        manager:     '',
-        colours:     [],
+        manager: '',
+        colours: [],
       };
       setCache(cacheKey, data, TTL.TEAM);
       return res.json({ response: data, source: 'api-football-fallback' });
@@ -722,30 +722,30 @@ app.get('/teams/:teamId', async (req, res) => {
 // Source: TheSportsDB lookup_all_players → Football-Data.org /teams/:id squad
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/teams/:teamId/squad', async (req, res) => {
-  const teamId   = parseInt(req.params.teamId);
+  const teamId = parseInt(req.params.teamId);
   const cacheKey = `squad_${teamId}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   // 1. Try TheSportsDB mapped ID
   const tsdbId = TEAM_MAP_TSDB[teamId];
   if (tsdbId) {
     try {
-      const r       = await sportsDbClient.get('/lookup_all_players.php', { params: { id: tsdbId } });
+      const r = await sportsDbClient.get('/lookup_all_players.php', { params: { id: tsdbId } });
       const players = r.data?.player ?? [];
       if (players.length > 0) {
         const data = players.map(p => {
           const photo = p.strCutout || p.strThumb || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.strPlayer ?? 'Player')}&background=1E2430&color=00E676&size=256&bold=true`;
           return {
-            id:          parseInt(p.idPlayer ?? 0),
-            name:        p.strPlayer ?? '',
-            photo:       photo,
-            position:    p.strPosition ?? '',
+            id: parseInt(p.idPlayer ?? 0),
+            name: p.strPlayer ?? '',
+            photo: photo,
+            position: p.strPosition ?? '',
             nationality: p.strNationality ?? '',
-            birthDate:   p.dateBorn ?? '',
-            number:      p.strNumber ?? '',
-            height:      p.strHeight ?? '',
-            weight:      p.strWeight ?? '',
+            birthDate: p.dateBorn ?? '',
+            number: p.strNumber ?? '',
+            height: p.strHeight ?? '',
+            weight: p.strWeight ?? '',
             description: p.strDescriptionEN ?? '',
           };
         });
@@ -761,15 +761,15 @@ app.get('/teams/:teamId/squad', async (req, res) => {
     const squad = r.data?.squad ?? [];
     if (squad.length > 0) {
       const data = squad.map(p => ({
-        id:          p.id ?? 0,
-        name:        p.name ?? '',
-        photo:       `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name ?? 'Player')}&background=1E2430&color=00E676&size=256&bold=true`,
-        position:    p.position ?? 'Midfield',
+        id: p.id ?? 0,
+        name: p.name ?? '',
+        photo: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name ?? 'Player')}&background=1E2430&color=00E676&size=256&bold=true`,
+        position: p.position ?? 'Midfield',
         nationality: p.nationality ?? '',
-        birthDate:   p.dateOfBirth ?? '',
-        number:      p.shirtNumber ? `${p.shirtNumber}` : '',
-        height:      '',
-        weight:      '',
+        birthDate: p.dateOfBirth ?? '',
+        number: p.shirtNumber ? `${p.shirtNumber}` : '',
+        height: '',
+        weight: '',
         description: `${p.name} is a ${p.nationality || ''} professional footballer playing as ${p.position || 'player'} for ${r.data?.shortName || r.data?.name}.`,
       }));
       setCache(cacheKey, data, TTL.SQUAD);
@@ -779,18 +779,18 @@ app.get('/teams/:teamId/squad', async (req, res) => {
 
   // 3. Fallback: API-Football squad
   try {
-    const r       = await apiFootballClient.get('/players/squads', { params: { team: teamId } });
+    const r = await apiFootballClient.get('/players/squads', { params: { team: teamId } });
     const players = r.data?.response?.[0]?.players ?? [];
-    const data    = players.map(p => ({
-      id:          p.id ?? 0,
-      name:        p.name ?? '',
-      photo:       p.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name ?? 'Player')}&background=1E2430&color=00E676&size=256&bold=true`,
-      position:    p.position ?? '',
+    const data = players.map(p => ({
+      id: p.id ?? 0,
+      name: p.name ?? '',
+      photo: p.photo || `https://ui-avatars.com/api/?name=${encodeURIComponent(p.name ?? 'Player')}&background=1E2430&color=00E676&size=256&bold=true`,
+      position: p.position ?? '',
       nationality: '',
-      birthDate:   '',
-      number:      p.number ? `${p.number}` : '',
-      height:      '',
-      weight:      '',
+      birthDate: '',
+      number: p.number ? `${p.number}` : '',
+      height: '',
+      weight: '',
       description: '',
     }));
     setCache(cacheKey, data, TTL.SQUAD);
@@ -808,10 +808,10 @@ app.get('/teams/:teamId/squad', async (req, res) => {
 // Source: Preloaded season cache (instant) → Football-Data.org → API-Football fallback
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/teams/:teamId/fixtures', async (req, res) => {
-  const teamId   = parseInt(req.params.teamId);
-  const season   = req.query.season ?? '2024';
+  const teamId = parseInt(req.params.teamId);
+  const season = req.query.season ?? '2024';
   const cacheKey = `team_fixtures_${teamId}_${season}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   // 1. Search the preloaded season fixtures cache first (fastest, no API quota)
@@ -829,7 +829,7 @@ app.get('/teams/:teamId/fixtures', async (req, res) => {
 
   // 2. Football-Data.org /teams/:id/matches
   try {
-    const r       = await footballDataClient.get(`/teams/${teamId}/matches`, { params: { season } });
+    const r = await footballDataClient.get(`/teams/${teamId}/matches`, { params: { season } });
     const matches = r.data?.matches ?? [];
     if (matches.length > 0) {
       const data = matches.map(normalizeFDFixture);
@@ -841,7 +841,7 @@ app.get('/teams/:teamId/fixtures', async (req, res) => {
 
   // 3. Fallback: API-Football
   try {
-    const r    = await apiFootballClient.get('/fixtures', { params: { team: teamId, season } });
+    const r = await apiFootballClient.get('/fixtures', { params: { team: teamId, season } });
     const data = r.data?.response ?? [];
     setCache(cacheKey, data, TTL.TEAM_FIX);
     return res.json({ response: data, source: 'api-football-fallback' });
@@ -856,10 +856,10 @@ app.get('/teams/:teamId/fixtures', async (req, res) => {
 // Returns team season statistics computed from preloaded fixtures
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/teams/:teamId/stats', async (req, res) => {
-  const teamId   = parseInt(req.params.teamId);
-  const season   = req.query.season ?? '2024';
+  const teamId = parseInt(req.params.teamId);
+  const season = req.query.season ?? '2024';
   const cacheKey = `team_stats_${teamId}_${season}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   // Gather team fixtures from preload or a quick FD fetch
@@ -874,7 +874,7 @@ app.get('/teams/:teamId/stats', async (req, res) => {
     try {
       const r = await footballDataClient.get(`/teams/${teamId}/matches`, { params: { season } });
       fixtures = (r.data?.matches ?? []).map(normalizeFDFixture);
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // Compute stats from finished fixtures only
@@ -886,12 +886,12 @@ app.get('/teams/:teamId/stats', async (req, res) => {
     const isHome = f.teams?.home?.id === teamId;
     const gf = isHome ? (f.goals?.home ?? 0) : (f.goals?.away ?? 0);
     const ga = isHome ? (f.goals?.away ?? 0) : (f.goals?.home ?? 0);
-    goalsFor     += gf;
+    goalsFor += gf;
     goalsAgainst += ga;
     if (ga === 0) cleanSheets++;
-    if (gf > ga)       wins++;
+    if (gf > ga) wins++;
     else if (gf === ga) draws++;
-    else               losses++;
+    else losses++;
     if (isHome) homeFixtures.push(f); else awayFixtures.push(f);
   }
 
@@ -938,18 +938,18 @@ app.get('/teams/:teamId/stats', async (req, res) => {
 // Sources: BBC Sport, Sky Sports, Goal.com, The Guardian
 // ─────────────────────────────────────────────────────────────────────────────
 const NEWS_FEEDS = [
-  { name: 'BBC Sport',     url: 'https://feeds.bbci.co.uk/sport/football/rss.xml' },
-  { name: 'Sky Sports',    url: 'https://www.skysports.com/rss/12040' },
-  { name: 'Goal.com',      url: 'https://www.goal.com/feeds/en/news' },
-  { name: 'The Guardian',  url: 'https://www.theguardian.com/football/rss' },
-  { name: 'ESPN FC',       url: 'https://www.espn.com/espn/rss/soccer/news' },
+  { name: 'BBC Sport', url: 'https://feeds.bbci.co.uk/sport/football/rss.xml' },
+  { name: 'Sky Sports', url: 'https://www.skysports.com/rss/12040' },
+  { name: 'Goal.com', url: 'https://www.goal.com/feeds/en/news' },
+  { name: 'The Guardian', url: 'https://www.theguardian.com/football/rss' },
+  { name: 'ESPN FC', url: 'https://www.espn.com/espn/rss/soccer/news' },
 ];
 
 app.get('/news', async (req, res) => {
-  const team     = (req.query.team ?? '').toLowerCase().trim();
-  const limit    = Math.min(parseInt(req.query.limit ?? '15'), 30);
+  const team = (req.query.team ?? '').toLowerCase().trim();
+  const limit = Math.min(parseInt(req.query.limit ?? '15'), 30);
   const cacheKey = `news_${team}_${limit}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   const allArticles = [];
@@ -966,7 +966,7 @@ app.get('/news', async (req, res) => {
     if (r.status !== 'fulfilled') continue;
     const { source, items } = r.value;
     for (const item of items) {
-      const title   = (item.title ?? '').toLowerCase();
+      const title = (item.title ?? '').toLowerCase();
       const content = (item.contentSnippet ?? item.content ?? '').toLowerCase();
 
       // Filter by team name(s) if provided
@@ -979,14 +979,14 @@ app.get('/news', async (req, res) => {
       }
 
       allArticles.push({
-        title:       item.title ?? '',
+        title: item.title ?? '',
         description: item.contentSnippet ?? item.summary ?? '',
-        url:         item.link ?? '',
-        image:       item.enclosure?.url
-                       ?? item['media:content']?.['$']?.url
-                       ?? item['media:thumbnail']?.['$']?.url
-                       ?? '',
-        source:      source,
+        url: item.link ?? '',
+        image: item.enclosure?.url
+          ?? item['media:content']?.['$']?.url
+          ?? item['media:thumbnail']?.['$']?.url
+          ?? '',
+        source: source,
         publishedAt: item.pubDate ?? item.isoDate ?? new Date().toISOString(),
       });
     }
@@ -1013,12 +1013,12 @@ app.get('/news', async (req, res) => {
 // Source: YouTube Data API v3 (moved to backend to cache & protect key)
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/highlights', async (req, res) => {
-  const team     = req.query.team ?? '';
-  const match    = req.query.match ?? '';
+  const team = req.query.team ?? '';
+  const match = req.query.match ?? '';
   const queryStr = match || team;
-  const limit    = Math.min(parseInt(req.query.limit ?? '6'), 10);
+  const limit = Math.min(parseInt(req.query.limit ?? '6'), 10);
   const cacheKey = `highlights_${queryStr.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${limit}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   if (!queryStr) return res.status(400).json({ error: 'team or match query param required' });
@@ -1028,23 +1028,23 @@ app.get('/highlights', async (req, res) => {
     const searchQuery = match ? `${match} match highlights goals` : `${team} highlights ${currentYear}`;
     const r = await youtubeClient.get('/search', {
       params: {
-        part:          'snippet',
-        q:             searchQuery,
-        type:          'video',
-        order:         'relevance',
-        maxResults:    limit,
-        key:           YOUTUBE_API_KEY,
+        part: 'snippet',
+        q: searchQuery,
+        type: 'video',
+        order: 'relevance',
+        maxResults: limit,
+        key: YOUTUBE_API_KEY,
       },
     });
 
     const items = r.data?.items ?? [];
-    const data  = items.map(item => ({
-      videoId:     item.id?.videoId ?? '',
-      title:       item.snippet?.title ?? '',
-      thumbnail:   item.snippet?.thumbnails?.high?.url ?? item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url ?? '',
-      channel:     item.snippet?.channelTitle ?? '',
+    const data = items.map(item => ({
+      videoId: item.id?.videoId ?? '',
+      title: item.snippet?.title ?? '',
+      thumbnail: item.snippet?.thumbnails?.high?.url ?? item.snippet?.thumbnails?.medium?.url ?? item.snippet?.thumbnails?.default?.url ?? '',
+      channel: item.snippet?.channelTitle ?? '',
       publishedAt: item.snippet?.publishedAt ?? '',
-      url:         `https://www.youtube.com/watch?v=${item.id?.videoId}`,
+      url: `https://www.youtube.com/watch?v=${item.id?.videoId}`,
     }));
 
     setCache(cacheKey, data, TTL.HIGHLIGHTS);
@@ -1065,12 +1065,12 @@ app.get('/highlights', async (req, res) => {
         const data = matched.map(it => {
           const rawId = it.id ? it.id.replace('yt:video:', '') : '';
           return {
-            videoId:     rawId,
-            title:       it.title || `${queryStr} Highlights`,
-            thumbnail:   rawId ? `https://i.ytimg.com/vi/${rawId}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
-            channel:     feed.title || 'Sky Sports Football',
+            videoId: rawId,
+            title: it.title || `${queryStr} Highlights`,
+            thumbnail: rawId ? `https://i.ytimg.com/vi/${rawId}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
+            channel: feed.title || 'Sky Sports Football',
             publishedAt: it.pubDate || new Date().toISOString(),
-            url:         it.link || `https://www.youtube.com/watch?v=${rawId}`,
+            url: it.link || `https://www.youtube.com/watch?v=${rawId}`,
           };
         });
         setCache(cacheKey, data, TTL.HIGHLIGHTS);
@@ -1081,12 +1081,12 @@ app.get('/highlights', async (req, res) => {
     }
 
     const fallback = [{
-      videoId:     '6x2Lq7R0aI4',
-      title:       match ? `${match} Match Highlights & Goals` : `${team} Highlights`,
-      thumbnail:   'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
-      channel:     'Official Football Highlights',
+      videoId: '6x2Lq7R0aI4',
+      title: match ? `${match} Match Highlights & Goals` : `${team} Highlights`,
+      thumbnail: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=800&q=80',
+      channel: 'Official Football Highlights',
       publishedAt: new Date().toISOString(),
-      url:         'https://www.youtube.com/watch?v=6x2Lq7R0aI4',
+      url: 'https://www.youtube.com/watch?v=6x2Lq7R0aI4',
     }];
     return res.json({ response: fallback, source: 'fallback', count: 1 });
   }
@@ -1117,7 +1117,7 @@ async function findMatch(fixtureId) {
         return f;
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Try Football-Data /matches/:id
   try {
@@ -1125,7 +1125,7 @@ async function findMatch(fixtureId) {
     if (r.data) {
       return normalizeFDFixture(r.data);
     }
-  } catch (_) {}
+  } catch (_) { }
 
   // Try finding in season cache
   const inCache = ALL_SEASON_FIXTURES.find(f => Number(f.fixture?.id) === numId);
@@ -1155,7 +1155,7 @@ async function getTeamSquadInfo(teamId, teamName) {
         }));
         coach = r.data.coach?.name || coach;
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // 2. Fallback: TheSportsDB by name
@@ -1171,7 +1171,7 @@ async function getTeamSquadInfo(teamId, teamName) {
           shirtNumber: parseInt(p.strNumber) || (idx + 1),
         }));
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   const result = { squad, coach };
@@ -1236,8 +1236,8 @@ function buildTacticalLineup(team, squadInfo) {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/fixtures/:fixtureId/statistics', async (req, res) => {
   const { fixtureId } = req.params;
-  const cacheKey      = `stats_${fixtureId}`;
-  const cached        = getCached(cacheKey);
+  const cacheKey = `stats_${fixtureId}`;
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -1340,8 +1340,8 @@ app.get('/fixtures/:fixtureId/statistics', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/fixtures/:fixtureId/lineups', async (req, res) => {
   const { fixtureId } = req.params;
-  const cacheKey      = `lineups_${fixtureId}`;
-  const cached        = getCached(cacheKey);
+  const cacheKey = `lineups_${fixtureId}`;
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -1394,8 +1394,8 @@ app.get('/fixtures/:fixtureId/lineups', async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 app.get('/fixtures/:fixtureId/events', async (req, res) => {
   const { fixtureId } = req.params;
-  const cacheKey      = `events_${fixtureId}`;
-  const cached        = getCached(cacheKey);
+  const cacheKey = `events_${fixtureId}`;
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -1601,7 +1601,7 @@ app.get('/fixtures/h2h/:homeId/:awayId', async (req, res) => {
   const hId = parseInt(homeId);
   const aId = parseInt(awayId);
   const cacheKey = `h2h_${homeId}_${awayId}`;
-  const cached   = getCached(cacheKey);
+  const cached = getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache' });
 
   try {
@@ -1689,7 +1689,7 @@ app.get('/predictions/today', async (req, res) => {
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const cacheKey = `predictions_today_${todayStr}`;
   const isRefresh = req.query.refresh === 'true' || req.query.fresh === 'true';
-  const cached   = isRefresh ? null : getCached(cacheKey);
+  const cached = isRefresh ? null : getCached(cacheKey);
   if (cached) return res.json({ response: cached, source: 'cache', count: cached.length });
 
   try {
@@ -1785,7 +1785,7 @@ app.get('/predictions/:fixtureId', async (req, res) => {
           }
           match = MATCH_LOOKUP.get(fid);
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     if (!match) {

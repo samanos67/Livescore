@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../data/datasources/local/favorites_service.dart';
 import '../../../services/notification_service.dart';
+import '../../../services/rating_service.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../leagues/leagues_screen.dart';
 import 'privacy_policy_screen.dart';
@@ -29,15 +30,7 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   Future<void> _rateApp() async {
-    final uri    = Uri.parse('market://details?id=com.asdevelopments.goalpulse');
-    final webUri = Uri.parse('https://play.google.com/store/apps/details?id=com.asdevelopments.goalpulse');
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-      } else {
-        await launchUrl(webUri, mode: LaunchMode.externalApplication);
-      }
-    } catch (_) {}
+    RatingService().showRatingDialog(context, force: true);
   }
 
   Future<void> _openTelegramChannel() async {

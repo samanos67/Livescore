@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../services/notification_service.dart';
+import '../../services/rating_service.dart';
 import 'home/home_screen.dart';
 import 'news/news_screen.dart';
 import 'fixtures/fixtures_screen.dart';
@@ -27,6 +28,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // Process any deep link if launched via notification tap
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService().checkPendingPayload();
+      RatingService().checkAndPromptRating(context);
     });
   }
 
