@@ -10,7 +10,7 @@ class AppOpenAdService {
 
   static String get appOpenAdUnitId {
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/9257395921'; // Test ID
+      return 'ca-app-pub-5162704187856871/5821682511';
     } else if (Platform.isIOS) {
       return 'ca-app-pub-3940256099942544/5575463023'; // Test ID
     }

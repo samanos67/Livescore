@@ -8,6 +8,11 @@ abstract class PredictionRepository {
     String? homeTeam,
     String? awayTeam,
     String? league,
+    bool isLive = false,
+    int? currentHomeScore,
+    int? currentAwayScore,
+    int? elapsed,
+    bool isFinished = false,
     bool refresh = false,
   });
   Future<Either<Failure, List<MatchPrediction>>> getTodayPredictions({bool refresh = false});

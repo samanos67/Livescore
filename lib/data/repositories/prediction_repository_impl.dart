@@ -28,8 +28,30 @@ class PredictionRepositoryImpl implements PredictionRepository {
     String? homeTeam,
     String? awayTeam,
     String? league,
+    bool isLive = false,
+    int? currentHomeScore,
+    int? currentAwayScore,
+    int? elapsed,
+    bool isFinished = false,
     bool refresh = false,
   }) async {
+    // If the match is live or finished, use the dynamic in-play/finished engine
+    // so live scores (e.g. 2 - 0) are dynamically reflected in scoreline forecasts and probabilities.
+    if (isLive || isFinished || (currentHomeScore != null && currentAwayScore != null && (currentHomeScore > 0 || currentAwayScore > 0))) {
+      final inPlayPrediction = PredictionCalculator.calculate(
+        fixtureId: fixtureId,
+        homeTeam: homeTeam ?? 'Home Team',
+        awayTeam: awayTeam ?? 'Away Team',
+        league: league,
+        isLive: isLive,
+        currentHomeScore: currentHomeScore,
+        currentAwayScore: currentAwayScore,
+        elapsed: elapsed,
+        isFinished: isFinished,
+      );
+      return Right(inPlayPrediction);
+    }
+
     if (!refresh) {
       final cached = _fixtureCache[fixtureId];
       if (cached != null && !cached.isExpired) {
@@ -55,6 +77,11 @@ class PredictionRepositoryImpl implements PredictionRepository {
           homeTeam: homeTeam ?? 'Home Team',
           awayTeam: awayTeam ?? 'Away Team',
           league: league,
+          isLive: isLive,
+          currentHomeScore: currentHomeScore,
+          currentAwayScore: currentAwayScore,
+          elapsed: elapsed,
+          isFinished: isFinished,
         );
         _fixtureCache[fixtureId] = _CacheEntry(fallback, _predictionTtl);
         return Right(fallback);

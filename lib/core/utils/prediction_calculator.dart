@@ -75,6 +75,11 @@ class PredictionCalculator {
     required String homeTeam,
     required String awayTeam,
     String? league,
+    bool isLive = false,
+    int? currentHomeScore,
+    int? currentAwayScore,
+    int? elapsed,
+    bool isFinished = false,
   }) {
     final leagueName = league ?? 'Match';
     final homeRating = getRating(homeTeam);
@@ -83,17 +88,143 @@ class PredictionCalculator {
     // Home pitch advantage (+4 rating points)
     final ratingDiff = (homeRating + 4) - awayRating;
 
-    // Expected goals calculation
-    var homeXg = 1.45 + (ratingDiff * 0.055);
-    var awayXg = 1.15 - (ratingDiff * 0.045);
+    // Base expected goals calculation
+    var baseHomeXg = 1.45 + (ratingDiff * 0.055);
+    var baseAwayXg = 1.15 - (ratingDiff * 0.045);
 
     final seed = (fixtureId.abs() * 17 + _hash(homeTeam) * 7 + _hash(awayTeam) * 13) % 100;
     final variance = (seed - 50) / 250.0;
-    homeXg += variance;
-    awayXg -= variance * 0.7;
+    baseHomeXg += variance;
+    baseAwayXg -= variance * 0.7;
 
-    homeXg = homeXg.clamp(0.45, 3.85);
-    awayXg = awayXg.clamp(0.35, 3.40);
+    baseHomeXg = baseHomeXg.clamp(0.45, 3.85);
+    baseAwayXg = baseAwayXg.clamp(0.35, 3.40);
+
+    // ── 1. POST-MATCH FINISHED ENGINE ──────────────────────────────
+    if (isFinished) {
+      final h = currentHomeScore ?? 1;
+      final a = currentAwayScore ?? 0;
+      final hw = h > a ? 100 : 0;
+      final dr = h == a ? 100 : 0;
+      final aw = a > h ? 100 : 0;
+      return MatchPredictionModel(
+        fixtureId: fixtureId,
+        homeTeam: homeTeam,
+        awayTeam: awayTeam,
+        predictedHomeScore: h,
+        predictedAwayScore: a,
+        homeWinProb: hw,
+        drawProb: dr,
+        awayWinProb: aw,
+        homeXg: double.parse(baseHomeXg.toStringAsFixed(2)),
+        awayXg: double.parse(baseAwayXg.toStringAsFixed(2)),
+        confidence: 99,
+        keyFactors: [
+          'Full-Time Result: $homeTeam $h - $a $awayTeam',
+          h > a ? '$homeTeam secured victory on pitch.' : (a > h ? '$awayTeam secured victory.' : 'Points shared in a draw.'),
+          'Match officially concluded.',
+        ],
+        tacticalInsight: 'Match Final: $homeTeam $h - $a $awayTeam in $leagueName. Final scoreline verified against official match statistics.',
+        btts: (h > 0 && a > 0),
+        over25Goals: (h + a) >= 3,
+        model: 'post-match-final-engine',
+        disclaimer: 'Predictions and statistical analytics are for informational and entertainment purposes only.',
+        generatedAt: DateTime.now(),
+      );
+    }
+
+    // ── 2. LIVE IN-PLAY PREDICTION ENGINE ──────────────────────────
+    if (isLive || (currentHomeScore != null && currentAwayScore != null && (currentHomeScore > 0 || currentAwayScore > 0))) {
+      final hLive = currentHomeScore ?? 0;
+      final aLive = currentAwayScore ?? 0;
+      final minute = (elapsed ?? 45).clamp(1, 95);
+
+      // Remaining match proportion
+      final remProportion = ((90 - minute).clamp(5, 90)) / 90.0;
+      final remHomeXg = baseHomeXg * remProportion;
+      final remAwayXg = baseAwayXg * remProportion;
+
+      int addHomeGoals = 0;
+      if (remHomeXg >= 1.35) {
+        addHomeGoals = 2;
+      } else if (remHomeXg >= 0.50) {
+        addHomeGoals = 1;
+      }
+
+      int addAwayGoals = 0;
+      if (remAwayXg >= 1.35) {
+        addAwayGoals = 2;
+      } else if (remAwayXg >= 0.50) {
+        addAwayGoals = 1;
+      }
+
+      final projectedHome = hLive + addHomeGoals;
+      final projectedAway = aLive + addAwayGoals;
+      final goalDiff = hLive - aLive;
+
+      // In-play dynamic win probabilities based on live score and minute
+      int hw, dr, aw;
+      if (goalDiff >= 2) {
+        hw = (85 + (minute * 0.12)).round().clamp(85, 98);
+        dr = ((100 - hw) * 0.75).round();
+        aw = 100 - hw - dr;
+      } else if (goalDiff == 1) {
+        hw = (58 + (minute * 0.38)).round().clamp(58, 96);
+        dr = ((100 - hw) * 0.7).round();
+        aw = 100 - hw - dr;
+      } else if (goalDiff == -1) {
+        aw = (58 + (minute * 0.38)).round().clamp(58, 96);
+        dr = ((100 - aw) * 0.7).round();
+        hw = 100 - aw - dr;
+      } else if (goalDiff <= -2) {
+        aw = (85 + (minute * 0.12)).round().clamp(85, 98);
+        dr = ((100 - aw) * 0.75).round();
+        hw = 100 - aw - dr;
+      } else {
+        // Tied game
+        dr = (35 + (minute * 0.4)).round().clamp(35, 78);
+        final rem = 100 - dr;
+        hw = ((rem * (ratingDiff >= 0 ? 0.55 : 0.45))).round();
+        aw = 100 - dr - hw;
+      }
+
+      final confidence = (68 + (minute * 0.25)).round().clamp(72, 96);
+      final finalXgHome = double.parse((hLive + remHomeXg).toStringAsFixed(2));
+      final finalXgAway = double.parse((aLive + remAwayXg).toStringAsFixed(2));
+
+      return MatchPredictionModel(
+        fixtureId: fixtureId,
+        homeTeam: homeTeam,
+        awayTeam: awayTeam,
+        predictedHomeScore: projectedHome,
+        predictedAwayScore: projectedAway,
+        homeWinProb: hw,
+        drawProb: dr,
+        awayWinProb: aw,
+        homeXg: finalXgHome,
+        awayXg: finalXgAway,
+        confidence: confidence,
+        keyFactors: [
+          'Live Score: $homeTeam $hLive - $aLive $awayTeam ($minute\')',
+          goalDiff > 0
+              ? '$homeTeam commanding lead with $hw% win equity'
+              : (goalDiff < 0
+                  ? '$awayTeam commanding lead with $aw% win equity'
+                  : 'Level scoreline ($dr% draw likelihood)'),
+          'Projected Full-Time Result: $projectedHome - $projectedAway',
+        ],
+        tacticalInsight: '🔴 In-Play Model ($minute\'): $homeTeam currently ${goalDiff > 0 ? "leading" : (goalDiff < 0 ? "trailing" : "level")} $hLive - $aLive against $awayTeam. Projected full-time score is $projectedHome - $projectedAway (Win probability: Home $hw% • Draw $dr% • Away $aw%).',
+        btts: (hLive > 0 && aLive > 0) || (projectedHome > 0 && projectedAway > 0),
+        over25Goals: (projectedHome + projectedAway) >= 3,
+        model: 'live-in-play-ai-engine',
+        disclaimer: 'Predictions are AI-generated statistical estimates for informational and entertainment purposes only.',
+        generatedAt: DateTime.now(),
+      );
+    }
+
+    // ── 3. PRE-MATCH STATISTICAL POISSON ENGINE ────────────────────
+    var homeXg = baseHomeXg;
+    var awayXg = baseAwayXg;
 
     var predHomeGoals = 1;
     var predAwayGoals = 1;

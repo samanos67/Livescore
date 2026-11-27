@@ -18,12 +18,22 @@ class FixturePredictionParams {
   final String? homeTeam;
   final String? awayTeam;
   final String? league;
+  final bool isLive;
+  final int? currentHomeScore;
+  final int? currentAwayScore;
+  final int? elapsed;
+  final bool isFinished;
 
   const FixturePredictionParams({
     required this.fixtureId,
     this.homeTeam,
     this.awayTeam,
     this.league,
+    this.isLive = false,
+    this.currentHomeScore,
+    this.currentAwayScore,
+    this.elapsed,
+    this.isFinished = false,
   });
 
   @override
@@ -31,10 +41,22 @@ class FixturePredictionParams {
       identical(this, other) ||
       other is FixturePredictionParams &&
           runtimeType == other.runtimeType &&
-          fixtureId == other.fixtureId;
+          fixtureId == other.fixtureId &&
+          isLive == other.isLive &&
+          currentHomeScore == other.currentHomeScore &&
+          currentAwayScore == other.currentAwayScore &&
+          elapsed == other.elapsed &&
+          isFinished == other.isFinished;
 
   @override
-  int get hashCode => fixtureId.hashCode;
+  int get hashCode => Object.hash(
+        fixtureId,
+        isLive,
+        currentHomeScore,
+        currentAwayScore,
+        elapsed,
+        isFinished,
+      );
 }
 
 /// Fetches detailed AI prediction for a specific fixture
@@ -45,6 +67,11 @@ final fixturePredictionProvider = FutureProvider.family<MatchPrediction, Fixture
     homeTeam: params.homeTeam,
     awayTeam: params.awayTeam,
     league: params.league,
+    isLive: params.isLive,
+    currentHomeScore: params.currentHomeScore,
+    currentAwayScore: params.currentAwayScore,
+    elapsed: params.elapsed,
+    isFinished: params.isFinished,
   );
   return result.fold(
     (failure) => throw failure.message,

@@ -10,16 +10,23 @@ import '../../../../domain/entities/player.dart' as domain_player;
 import '../../../../domain/entities/team.dart';
 import '../../../providers/team_provider.dart';
 
-class LineupsTab extends ConsumerWidget {
+class LineupsTab extends ConsumerStatefulWidget {
   final Fixture fixture;
 
   const LineupsTab({super.key, required this.fixture});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final lineupsAsync = ref.watch(fixtureLineupsProvider(fixture.id));
-    final homeSquadAsync = ref.watch(teamSquadProvider(fixture.homeTeam.id));
-    final awaySquadAsync = ref.watch(teamSquadProvider(fixture.awayTeam.id));
+  ConsumerState<LineupsTab> createState() => _LineupsTabState();
+}
+
+class _LineupsTabState extends ConsumerState<LineupsTab> {
+  int _selectedTeamTab = 0; // 0 = Home, 1 = Away
+
+  @override
+  Widget build(BuildContext context) {
+    final lineupsAsync = ref.watch(fixtureLineupsProvider(widget.fixture.id));
+    final homeSquadAsync = ref.watch(teamSquadProvider(widget.fixture.homeTeam.id));
+    final awaySquadAsync = ref.watch(teamSquadProvider(widget.fixture.awayTeam.id));
 
     if (lineupsAsync.isLoading && !homeSquadAsync.hasValue && !awaySquadAsync.hasValue) {
       return const Center(
@@ -36,87 +43,143 @@ class LineupsTab extends ConsumerWidget {
     } else {
       final homeSquad = homeSquadAsync.value ?? [];
       final awaySquad = awaySquadAsync.value ?? [];
-      final homeL = _buildProbableLineup(fixture.homeTeam, homeSquad);
-      final awayL = _buildProbableLineup(fixture.awayTeam, awaySquad);
+      final homeL = _buildProbableLineup(widget.fixture.homeTeam, homeSquad);
+      final awayL = _buildProbableLineup(widget.fixture.awayTeam, awaySquad);
       effectiveLineups = [homeL, awayL];
     }
 
     if (effectiveLineups.isEmpty) {
-      final homeL = _buildProbableLineup(fixture.homeTeam, const []);
-      final awayL = _buildProbableLineup(fixture.awayTeam, const []);
+      final homeL = _buildProbableLineup(widget.fixture.homeTeam, const []);
+      final awayL = _buildProbableLineup(widget.fixture.awayTeam, const []);
       effectiveLineups = [homeL, awayL];
     }
 
     final homeLineup = effectiveLineups.firstWhere(
-      (l) => l.team.id == fixture.homeTeam.id,
+      (l) => l.team.id == widget.fixture.homeTeam.id,
       orElse: () => effectiveLineups.first,
     );
     final awayLineup = effectiveLineups.firstWhere(
-      (l) => l.team.id == fixture.awayTeam.id,
+      (l) => l.team.id == widget.fixture.awayTeam.id,
       orElse: () => (effectiveLineups.length > 1 ? effectiveLineups[1] : effectiveLineups.first),
     );
 
-    return DefaultTabController(
-      length: 2,
-          child: Column(
+    return Column(
+      children: [
+        // Custom Segmented Team Selector
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1B202A),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
             children: [
-              Container(
-                color: AppColors.secondary,
-                child: TabBar(
-                  indicatorColor: AppColors.primary,
-                  labelColor: AppColors.primary,
-                  unselectedLabelColor: Colors.grey,
-                  tabs: [
-                    Tab(text: fixture.homeTeam.name),
-                    Tab(text: fixture.awayTeam.name),
-                  ],
-                ),
-              ),
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.cardBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.shield_outlined, color: AppColors.primary, size: 16),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        fixture.statusShort == 'NS'
-                            ? 'Probable Lineup & Squad Roster'
-                            : 'Match Lineup & Formation',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        fixture.statusShort == 'NS' ? 'PROBABLE' : 'CONFIRMED',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               Expanded(
-                child: TabBarView(
-                  children: [
-                    _buildLineupView(homeLineup, isHome: true),
-                    _buildLineupView(awayLineup, isHome: false),
-                  ],
+                child: GestureDetector(
+                  onTap: () => setState(() => _selectedTeamTab = 0),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _selectedTeamTab == 0
+                          ? AppColors.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      widget.fixture.homeTeam.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedTeamTab == 0
+                            ? Colors.black
+                            : Colors.white70,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _selectedTeamTab = 1),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    decoration: BoxDecoration(
+                      color: _selectedTeamTab == 1
+                          ? AppColors.primary
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      widget.fixture.awayTeam.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: _selectedTeamTab == 1
+                            ? Colors.black
+                            : Colors.white70,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-        );
+        ),
+
+        // Status banner
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.cardBackground,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.shield_outlined, color: AppColors.primary, size: 16),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  widget.fixture.statusShort == 'NS'
+                      ? 'Probable Lineup & Squad Roster'
+                      : 'Match Lineup & Formation',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  widget.fixture.statusShort == 'NS' ? 'PROBABLE' : 'CONFIRMED',
+                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Direct Lineup View
+        Expanded(
+          child: _buildLineupView(
+            _selectedTeamTab == 0 ? homeLineup : awayLineup,
+            isHome: _selectedTeamTab == 0,
+          ),
+        ),
+      ],
+    );
   }
 
   Lineup _buildProbableLineup(Team team, List<domain_player.Player> squad) {

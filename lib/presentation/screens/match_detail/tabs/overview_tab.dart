@@ -129,6 +129,11 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
           homeTeam: fixture.homeTeam.name,
           awayTeam: fixture.awayTeam.name,
           league: fixture.league.name,
+          isLive: fixture.isLive,
+          currentHomeScore: fixture.goalsHome,
+          currentAwayScore: fixture.goalsAway,
+          elapsed: fixture.elapsed,
+          isFinished: fixture.isFinished,
         ))).when(
           data: (prediction) => Padding(
             padding: const EdgeInsets.only(top: 12.0),

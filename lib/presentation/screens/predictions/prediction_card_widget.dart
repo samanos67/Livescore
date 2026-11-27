@@ -106,21 +106,33 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                     Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF00D084).withOpacity(0.2),
+                        color: p.model == 'live-in-play-ai-engine'
+                            ? Colors.redAccent.withOpacity(0.2)
+                            : const Color(0xFF00D084).withOpacity(0.2),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
-                        Icons.smart_toy_rounded,
-                        color: Color(0xFF00D084),
+                      child: Icon(
+                        p.model == 'live-in-play-ai-engine'
+                            ? Icons.sensors
+                            : Icons.smart_toy_rounded,
+                        color: p.model == 'live-in-play-ai-engine'
+                            ? Colors.redAccent
+                            : const Color(0xFF00D084),
                         size: 18,
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'AI MATCH FORECAST',
+                    Text(
+                      p.model == 'live-in-play-ai-engine'
+                          ? 'LIVE IN-PLAY AI FORECAST'
+                          : (p.model == 'post-match-final-engine'
+                              ? 'MATCH FINAL ANALYSIS'
+                              : 'AI MATCH FORECAST'),
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
+                        color: p.model == 'live-in-play-ai-engine'
+                            ? Colors.redAccent
+                            : Colors.white,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.6,
                       ),
@@ -138,7 +150,9 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                     ),
                   ),
                   child: Text(
-                    '${p.confidence}% Confidence',
+                    p.model == 'live-in-play-ai-engine'
+                        ? 'LIVE'
+                        : '${p.confidence}% Confidence',
                     style: const TextStyle(
                       color: Color(0xFF00D084),
                       fontSize: 11,
@@ -172,25 +186,44 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                         ),
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF0F1319),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFF00D084).withOpacity(0.5),
-                          width: 1.5,
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          p.model == 'live-in-play-ai-engine'
+                              ? 'PROJECTED FT'
+                              : (p.model == 'post-match-final-engine' ? 'FINAL' : 'PREDICTED FT'),
+                          style: TextStyle(
+                            color: p.model == 'live-in-play-ai-engine'
+                                ? Colors.redAccent
+                                : const Color(0xFF00D084),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        p.predictedScoreString,
-                        style: const TextStyle(
-                          color: Color(0xFF00D084),
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
+                        const SizedBox(height: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F1319),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF00D084).withOpacity(0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Text(
+                            p.predictedScoreString,
+                            style: const TextStyle(
+                              color: Color(0xFF00D084),
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                     Expanded(
                       child: Text(
@@ -208,13 +241,19 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                   ],
                 ),
 
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Center(
-                  child: Text(
-                    'Expected Goals (xG): ${p.homeTeam} ${p.homeXg.toStringAsFixed(2)}  •  ${p.awayTeam} ${p.awayXg.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      color: Colors.grey.shade400,
-                      fontSize: 11,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      child: Text(
+                        'Expected Goals (xG): ${p.homeTeam} ${p.homeXg.toStringAsFixed(2)}  •  ${p.awayTeam} ${p.awayXg.toStringAsFixed(2)}',
+                        style: TextStyle(
+                          color: Colors.grey.shade400,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -251,20 +290,26 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildProbLabel(
-                      '${p.homeTeam} Win',
-                      '${p.homeWinProb}%',
-                      const Color(0xFF00D084),
+                    Expanded(
+                      child: _buildProbLabel(
+                        '${p.homeTeam} Win',
+                        '${p.homeWinProb}%',
+                        const Color(0xFF00D084),
+                      ),
                     ),
+                    const SizedBox(width: 4),
                     _buildProbLabel(
                       'Draw',
                       '${p.drawProb}%',
                       const Color(0xFFF59E0B),
                     ),
-                    _buildProbLabel(
-                      '${p.awayTeam} Win',
-                      '${p.awayWinProb}%',
-                      const Color(0xFF3B82F6),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: _buildProbLabel(
+                        '${p.awayTeam} Win',
+                        '${p.awayWinProb}%',
+                        const Color(0xFF3B82F6),
+                      ),
                     ),
                   ],
                 ),
@@ -468,9 +513,13 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
-        Text(
-          '$title: ',
-          style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+        Flexible(
+          child: Text(
+            '$title: ',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+          ),
         ),
         Text(
           percent,
