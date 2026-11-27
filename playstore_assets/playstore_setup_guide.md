@@ -170,13 +170,13 @@ In Play Console, go to **Policy and programs** → **App content**:
 
 * **Bundle Path**: [GoalPulse-release.aab](file:///c:/Users/Asdevelopments%20LTD/Desktop/apps/livescore/playstore_assets/GoalPulse-release.aab)
 * **Version Name**: `1.0.0`
-* **Version Code**: `4` (higher than previously uploaded version code 3)
+* **Version Code**: `5` (higher than previously uploaded version code 3 and 4)
 * **Target SDK**: 36 (Android 16)
 * **Compile SDK**: 36
 * **16 KB Memory Page Size Support**: **Verified** (`BundleConfig.pb` flag enabled, 64-bit ELF `PT_LOAD` segments aligned to 64 KB `0x10000`).
 * **Release Name**:
   ```text
-  1.0.0 (4)
+  1.0.0 (5)
   ```
 * **Release Notes (en-US)**:
   ```text

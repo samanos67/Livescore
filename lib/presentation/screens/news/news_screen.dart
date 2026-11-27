@@ -8,7 +8,6 @@ import '../../providers/favorites_provider.dart';
 import '../../widgets/banner_ad_widget.dart';
 import '../common/in_app_article_screen.dart';
 import '../onboarding/onboarding_screen.dart';
-import '../../../services/notification_service.dart';
 
 class NewsScreen extends ConsumerStatefulWidget {
   final int initialTabIndex;
@@ -39,33 +38,6 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
     super.dispose();
   }
 
-  void _sendTestAlert(List<NewsArticle> articles) async {
-    final article = articles.isNotEmpty ? articles.first : null;
-    await NotificationService().testSendNewsNotification(article);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.notifications_active, color: AppColors.primary, size: 20),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Push notification sent! Tap it from your status bar to test returning to the app.',
-                style: TextStyle(fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppColors.secondary,
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final worldNewsAsync = ref.watch(generalNewsProvider);
@@ -94,15 +66,6 @@ class _NewsScreenState extends ConsumerState<NewsScreen>
           ],
         ),
         actions: [
-          // Push notification test button
-          IconButton(
-            icon: const Icon(Icons.notification_add_outlined),
-            tooltip: 'Send Test News Notification',
-            onPressed: () {
-              final articles = worldNewsAsync.value ?? [];
-              _sendTestAlert(articles);
-            },
-          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh News',

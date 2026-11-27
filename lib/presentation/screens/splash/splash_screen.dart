@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../data/datasources/local/favorites_service.dart';
 import '../main_screen.dart';
-import '../onboarding/onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -45,20 +43,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     if (!mounted) return;
 
-    final favService = FavoritesService();
-    final hasCompletedOnboarding = favService.hasCompletedOnboarding();
-    final favoriteTeams = favService.getFavoriteTeams();
-    final shouldShowOnboarding = !hasCompletedOnboarding || favoriteTeams.isEmpty;
-
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
         pageBuilder: (_, animation, __) => FadeTransition(
           opacity: animation,
-          child: shouldShowOnboarding
-              ? const OnboardingScreen(isInitialLaunch: true)
-              : const MainScreen(),
+          child: const MainScreen(),
         ),
       ),
     );
