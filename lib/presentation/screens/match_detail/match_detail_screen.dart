@@ -16,8 +16,13 @@ import '../../widgets/banner_ad_widget.dart';
 
 class MatchDetailScreen extends ConsumerStatefulWidget {
   final Fixture fixture;
+  final int initialTabIndex;
 
-  const MatchDetailScreen({super.key, required this.fixture});
+  const MatchDetailScreen({
+    super.key,
+    required this.fixture,
+    this.initialTabIndex = 0,
+  });
 
   @override
   ConsumerState<MatchDetailScreen> createState() => _MatchDetailScreenState();
@@ -26,22 +31,31 @@ class MatchDetailScreen extends ConsumerStatefulWidget {
 class _MatchDetailScreenState extends ConsumerState<MatchDetailScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   Timer? _liveRefreshTimer;
+  int _liveTickCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 3),
+    );
     if (widget.fixture.isLive) {
       _startLiveRefreshTimer();
     }
   }
 
   void _startLiveRefreshTimer() {
-    _liveRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _liveRefreshTimer = Timer.periodic(const Duration(seconds: 6), (_) {
       if (mounted) {
+        _liveTickCount++;
         ref.invalidate(fixtureEventsProvider(widget.fixture.id));
         ref.invalidate(fixtureStatisticsProvider(widget.fixture.id));
-        ref.invalidate(fixtureLineupsProvider(widget.fixture.id));
+        // Only refresh lineups every ~60s so LineupsTab does not flicker or reset
+        if (_liveTickCount % 10 == 0) {
+          ref.invalidate(fixtureLineupsProvider(widget.fixture.id));
+        }
       }
     });
   }

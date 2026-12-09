@@ -4,11 +4,13 @@ import '../../domain/entities/fixture.dart';
 import '../../domain/usecases/get_live_fixtures.dart';
 import '../../domain/usecases/get_fixtures_by_date.dart';
 import '../../domain/repositories/football_repository.dart';
+import '../../data/datasources/local/favorites_service.dart';
 import '../../data/repositories/football_repository_impl.dart';
 import '../../data/datasources/remote/football_api_service.dart';
 import '../../data/datasources/remote/the_sports_db_service.dart';
 import 'package:dio/dio.dart';
 import '../../services/notification_service.dart';
+import 'favorites_provider.dart';
 
 // ─── Dependency Injection ─────────────────────────────────────────────────────
 
@@ -86,7 +88,10 @@ class FixtureNotifier extends StateNotifier<AsyncValue<List<Fixture>>> {
       },
       (fixtures) {
         // Detect in-play goal events and trigger instant notifications
-        if (_lastKnownScores.isNotEmpty) {
+        final favService = FavoritesService();
+        if (_lastKnownScores.isNotEmpty &&
+            favService.areNotificationsEnabled() &&
+            favService.areGoalAlertsEnabled()) {
           for (final f in fixtures) {
             final oldScore = _lastKnownScores[f.id];
             final newScore = '${f.goalsHome ?? 0}-${f.goalsAway ?? 0}';
@@ -129,6 +134,11 @@ final fixturesByDateProvider =
   final result = await getFixturesByDate(dateString);
   return result.fold(
     (failure) => throw failure.message,
-    (fixtures) => fixtures,
+    (fixtures) {
+      // Automatically schedule lineup (~45m) & kickoff (~5m) local reminders
+      final favIds = ref.read(favoritesProvider);
+      NotificationService().scheduleAutoRemindersForFixtures(fixtures, favIds);
+      return fixtures;
+    },
   );
 });

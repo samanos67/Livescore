@@ -19,173 +19,181 @@ class LineupsTab extends ConsumerStatefulWidget {
   ConsumerState<LineupsTab> createState() => _LineupsTabState();
 }
 
-class _LineupsTabState extends ConsumerState<LineupsTab> {
+class _LineupsTabState extends ConsumerState<LineupsTab>
+    with AutomaticKeepAliveClientMixin {
   int _selectedTeamTab = 0; // 0 = Home, 1 = Away
 
   @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
-    final lineupsAsync = ref.watch(fixtureLineupsProvider(widget.fixture.id));
-    final homeSquadAsync = ref.watch(teamSquadProvider(widget.fixture.homeTeam.id));
-    final awaySquadAsync = ref.watch(teamSquadProvider(widget.fixture.awayTeam.id));
-
-    if (lineupsAsync.isLoading && !homeSquadAsync.hasValue && !awaySquadAsync.hasValue) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
-
-    // Determine lineups to display
-    List<Lineup> effectiveLineups = [];
-
+    super.build(context);
     try {
-      final apiLineups = lineupsAsync.valueOrNull ?? [];
-      if (apiLineups.isNotEmpty) {
-        effectiveLineups = apiLineups;
-      } else {
-        final homeSquad = homeSquadAsync.valueOrNull ?? [];
-        final awaySquad = awaySquadAsync.valueOrNull ?? [];
-        final homeL = _buildProbableLineup(widget.fixture.homeTeam, homeSquad);
-        final awayL = _buildProbableLineup(widget.fixture.awayTeam, awaySquad);
-        effectiveLineups = [homeL, awayL];
+      final lineupsAsync = ref.watch(fixtureLineupsProvider(widget.fixture.id));
+      final homeSquadAsync = ref.watch(teamSquadProvider(widget.fixture.homeTeam.id));
+      final awaySquadAsync = ref.watch(teamSquadProvider(widget.fixture.awayTeam.id));
+
+      if (lineupsAsync.isLoading && !lineupsAsync.hasValue && !homeSquadAsync.hasValue && !awaySquadAsync.hasValue) {
+        return const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        );
       }
-    } catch (_) {
-      final homeL = _buildProbableLineup(widget.fixture.homeTeam, const []);
-      final awayL = _buildProbableLineup(widget.fixture.awayTeam, const []);
-      effectiveLineups = [homeL, awayL];
-    }
 
-    if (effectiveLineups.isEmpty) {
-      final homeL = _buildProbableLineup(widget.fixture.homeTeam, const []);
-      final awayL = _buildProbableLineup(widget.fixture.awayTeam, const []);
-      effectiveLineups = [homeL, awayL];
-    }
+      final homeSquad = homeSquadAsync.valueOrNull ?? const <domain_player.Player>[];
+      final awaySquad = awaySquadAsync.valueOrNull ?? const <domain_player.Player>[];
+      final apiLineups = lineupsAsync.valueOrNull ?? const <Lineup>[];
 
-    final homeLineup = effectiveLineups.firstWhere(
-      (l) => l.team.id == widget.fixture.homeTeam.id,
-      orElse: () => effectiveLineups.first,
-    );
-    final awayLineup = effectiveLineups.firstWhere(
-      (l) => l.team.id == widget.fixture.awayTeam.id,
-      orElse: () => (effectiveLineups.length > 1 ? effectiveLineups[1] : effectiveLineups.first),
-    );
+      Lineup homeLineup;
+      Lineup awayLineup;
 
-    return Column(
-      children: [
-        // Custom Segmented Team Selector
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1B202A),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white12),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedTeamTab = 0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: _selectedTeamTab == 0
-                          ? AppColors.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      widget.fixture.homeTeam.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+      final apiHome = apiLineups.where((l) => l.team.id == widget.fixture.homeTeam.id).toList();
+      final apiAway = apiLineups.where((l) => l.team.id == widget.fixture.awayTeam.id).toList();
+
+      if (apiHome.isNotEmpty && apiHome.first.startXI.isNotEmpty) {
+        homeLineup = apiHome.first;
+      } else if (apiLineups.isNotEmpty && apiLineups.first.startXI.isNotEmpty && apiAway.isEmpty) {
+        homeLineup = apiLineups.first;
+      } else {
+        homeLineup = _buildProbableLineup(widget.fixture.homeTeam, homeSquad);
+      }
+
+      if (apiAway.isNotEmpty && apiAway.first.startXI.isNotEmpty) {
+        awayLineup = apiAway.first;
+      } else if (apiLineups.length > 1 && apiLineups[1].startXI.isNotEmpty && apiHome.isEmpty) {
+        awayLineup = apiLineups[1];
+      } else {
+        awayLineup = _buildProbableLineup(widget.fixture.awayTeam, awaySquad);
+      }
+
+      final bool hasConfirmedApi = (apiHome.isNotEmpty && apiHome.first.startXI.isNotEmpty) ||
+          (apiAway.isNotEmpty && apiAway.first.startXI.isNotEmpty);
+
+      return Column(
+        children: [
+          // Custom Segmented Team Selector
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1B202A),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedTeamTab = 0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                      decoration: BoxDecoration(
                         color: _selectedTeamTab == 0
-                            ? Colors.black
-                            : Colors.white70,
+                            ? AppColors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        widget.fixture.homeTeam.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: _selectedTeamTab == 0
+                              ? Colors.black
+                              : Colors.white70,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedTeamTab = 1),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                      color: _selectedTeamTab == 1
-                          ? AppColors.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      widget.fixture.awayTeam.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                const SizedBox(width: 4),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedTeamTab = 1),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                      decoration: BoxDecoration(
                         color: _selectedTeamTab == 1
-                            ? Colors.black
-                            : Colors.white70,
+                            ? AppColors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        widget.fixture.awayTeam.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: _selectedTeamTab == 1
+                              ? Colors.black
+                              : Colors.white70,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
 
-        // Status banner
-        Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.cardBackground,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.white12),
+          // Status banner
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.cardBackground,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.shield_outlined, color: AppColors.primary, size: 16),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    hasConfirmedApi && widget.fixture.statusShort != 'NS'
+                        ? 'Confirmed Match Lineup & Formation'
+                        : 'Projected Lineup & Squad Roster',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    hasConfirmedApi && widget.fixture.statusShort != 'NS' ? 'CONFIRMED' : 'PROJECTED',
+                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.shield_outlined, color: AppColors.primary, size: 16),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.fixture.statusShort == 'NS'
-                      ? 'Probable Lineup & Squad Roster'
-                      : 'Match Lineup & Formation',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  widget.fixture.statusShort == 'NS' ? 'PROBABLE' : 'CONFIRMED',
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.primary),
-                ),
-              ),
-            ],
-          ),
-        ),
 
-        // Direct Lineup View
-        Expanded(
-          child: _buildLineupView(
-            _selectedTeamTab == 0 ? homeLineup : awayLineup,
-            isHome: _selectedTeamTab == 0,
+          // Direct Lineup View
+          Expanded(
+            child: _buildLineupView(
+              _selectedTeamTab == 0 ? homeLineup : awayLineup,
+              isHome: _selectedTeamTab == 0,
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    } catch (e) {
+      // Never allow an uncaught exception to render a blank grey ErrorWidget
+      final fallback = _buildProbableLineup(
+        _selectedTeamTab == 0 ? widget.fixture.homeTeam : widget.fixture.awayTeam,
+        const [],
+      );
+      return _buildLineupView(fallback, isHome: _selectedTeamTab == 0);
+    }
   }
 
   Lineup _buildProbableLineup(Team team, List<domain_player.Player> squad) {
@@ -304,10 +312,15 @@ class _LineupsTabState extends ConsumerState<LineupsTab> {
                   color: Colors.white70,
                 ),
               ),
-              const Spacer(),
-              Text(
-                'Formation ${lineup.formation}',
-                style: const TextStyle(color: Colors.grey, fontSize: 12),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Formation ${lineup.formation}',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
+                ),
               ),
             ],
           ),

@@ -20,12 +20,24 @@ class MatchPredictionModel extends MatchPrediction {
     required super.model,
     required super.disclaimer,
     required super.generatedAt,
+    super.homeForm,
+    super.awayForm,
+    super.homeRank,
+    super.awayRank,
+    super.bttsProb,
+    super.over15Prob,
+    super.over25Prob,
+    super.keyMatchup,
+    super.playerToWatch,
+    super.dataSources,
   });
 
   factory MatchPredictionModel.fromJson(Map<String, dynamic> json) {
     final predScore = json['predictedScore'] as Map<String, dynamic>? ?? {};
     final probs = json['probabilities'] as Map<String, dynamic>? ?? {};
     final xg = json['xG'] as Map<String, dynamic>? ?? {};
+    final bttsFlag = json['btts'] as bool? ?? false;
+    final over25Flag = json['over25Goals'] as bool? ?? false;
 
     return MatchPredictionModel(
       fixtureId: (json['fixtureId'] as num?)?.toInt() ?? 0,
@@ -44,13 +56,26 @@ class MatchPredictionModel extends MatchPrediction {
               .toList() ??
           const [],
       tacticalInsight: json['tacticalInsight'] as String? ?? '',
-      btts: json['btts'] as bool? ?? false,
-      over25Goals: json['over25Goals'] as bool? ?? false,
-      model: json['model'] as String? ?? 'gemini-2.0-flash',
+      btts: bttsFlag,
+      over25Goals: over25Flag,
+      model: json['model'] as String? ?? 'dixon-coles-ai',
       disclaimer: json['disclaimer'] as String? ??
-          'Predictions are AI-generated statistical estimates for entertainment purposes only.',
+          'Predictions are AI-generated statistical estimates for informational and entertainment purposes only.',
       generatedAt: DateTime.tryParse(json['generatedAt']?.toString() ?? '') ??
           DateTime.now(),
+      homeForm: json['homeForm']?.toString() ?? '',
+      awayForm: json['awayForm']?.toString() ?? '',
+      homeRank: (json['homeRank'] as num?)?.toInt(),
+      awayRank: (json['awayRank'] as num?)?.toInt(),
+      bttsProb: (json['bttsProb'] as num?)?.toInt() ?? (bttsFlag ? 62 : 38),
+      over15Prob: (json['over15Prob'] as num?)?.toInt() ?? 74,
+      over25Prob: (json['over25Prob'] as num?)?.toInt() ?? (over25Flag ? 60 : 40),
+      keyMatchup: json['keyMatchup']?.toString() ?? '',
+      playerToWatch: json['playerToWatch']?.toString() ?? '',
+      dataSources: (json['dataSources'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          const [],
     );
   }
 
@@ -80,6 +105,16 @@ class MatchPredictionModel extends MatchPrediction {
       'model': model,
       'disclaimer': disclaimer,
       'generatedAt': generatedAt.toIso8601String(),
+      'homeForm': homeForm,
+      'awayForm': awayForm,
+      'homeRank': homeRank,
+      'awayRank': awayRank,
+      'bttsProb': bttsProb,
+      'over15Prob': over15Prob,
+      'over25Prob': over25Prob,
+      'keyMatchup': keyMatchup,
+      'playerToWatch': playerToWatch,
+      'dataSources': dataSources,
     };
   }
 }

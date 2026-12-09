@@ -220,15 +220,25 @@ function extractLineups(summaryData) {
     const teamObj = r.team || comp.team || {};
     const playerList = r.roster || [];
 
-    const startXI = playerList.filter(p => p.starter).map(p => ({
-      player: {
-        id: parseInt(p.athlete?.id) || Math.floor(Math.random() * 100000),
-        name: p.athlete?.displayName || p.athlete?.fullName || 'Player',
-        number: parseInt(p.jersey) || 0,
-        pos: p.position?.abbreviation || 'M',
-        grid: p.formationPlace ? `1:${p.formationPlace}` : null,
-      }
-    }));
+    const startersRaw = playerList.filter(p => p.starter);
+    const colCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const startXI = startersRaw.map(p => {
+      const abbr = (p.position?.abbreviation || 'M').toUpperCase();
+      let row = 3;
+      if (abbr === 'G' || abbr === 'GK') row = 1;
+      else if (abbr.startsWith('D') || ['CB', 'LB', 'RB', 'WB', 'CD'].includes(abbr)) row = 2;
+      else if (abbr.startsWith('F') || ['ST', 'CF', 'LW', 'RW', 'A', 'FW'].includes(abbr)) row = 4;
+      colCounts[row] = (colCounts[row] || 0) + 1;
+      return {
+        player: {
+          id: parseInt(p.athlete?.id) || Math.floor(Math.random() * 100000),
+          name: p.athlete?.displayName || p.athlete?.fullName || 'Player',
+          number: parseInt(p.jersey) || 0,
+          pos: abbr,
+          grid: `${row}:${colCounts[row]}`,
+        }
+      };
+    });
 
     const substitutes = playerList.filter(p => !p.starter).map(p => ({
       player: {

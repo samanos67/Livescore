@@ -8,6 +8,7 @@ import '../../domain/entities/lineup.dart';
 import '../../domain/entities/standing.dart';
 import '../../domain/entities/match_event.dart';
 import '../../domain/repositories/football_repository.dart';
+import '../models/fixture_model.dart';
 import '../datasources/remote/football_api_service.dart';
 import '../datasources/remote/the_sports_db_service.dart';
 
@@ -44,8 +45,11 @@ class FootballRepositoryImpl implements FootballRepository {
 
   @override
   Future<Either<Failure, List<Fixture>>> getFixturesByDate(DateTime date) async {
-    final dateStr = DateFormat('yyyy-MM-dd').format(date);
-    final cacheKey = dateStr;
+    final localStart = DateTime(date.year, date.month, date.day);
+    final localEnd = DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
+    final dateStr = DateFormat('yyyy-MM-dd').format(localStart);
+    final offsetHours = localStart.timeZoneOffset.inMinutes;
+    final cacheKey = '${dateStr}_tz_$offsetHours';
 
     final entry = _fixturesDateCache[cacheKey];
     if (entry != null && !entry.isExpired) {
@@ -53,7 +57,30 @@ class FootballRepositoryImpl implements FootballRepository {
     }
 
     try {
-      final fixtures = await remoteDataSource.getFixturesByDate(dateStr);
+      // Determine all UTC dates overlapped by the user's local calendar day
+      final utcStartStr = DateFormat('yyyy-MM-dd').format(localStart.toUtc());
+      final utcEndStr = DateFormat('yyyy-MM-dd').format(localEnd.toUtc());
+
+      final datesToFetch = <String>{dateStr, utcStartStr, utcEndStr}.toList();
+      final results = await Future.wait(
+        datesToFetch.map((d) => remoteDataSource.getFixturesByDate(d).catchError((_) => <FixtureModel>[])),
+      );
+
+      final Map<int, Fixture> deduped = {};
+      for (final list in results) {
+        for (final f in list) {
+          final localDate = f.date.toLocal();
+          if (localDate.year == localStart.year &&
+              localDate.month == localStart.month &&
+              localDate.day == localStart.day) {
+            deduped[f.id] = f;
+          }
+        }
+      }
+
+      final fixtures = deduped.values.toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+
       if (fixtures.isNotEmpty) {
         _fixturesDateCache[cacheKey] = _CacheEntry(fixtures, _fixtureTtl);
       }

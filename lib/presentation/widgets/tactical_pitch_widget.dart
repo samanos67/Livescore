@@ -77,14 +77,19 @@ class TacticalPitchWidget extends StatelessWidget {
             ),
             // Player rows (from GK at bottom to Strikers at top)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+              padding: const EdgeInsets.fromLTRB(12, 40, 12, 14),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: rows.reversed.map((rowPlayers) {
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: rowPlayers.map((player) {
-                      return _buildPlayerNode(player);
+                      return Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: _buildPlayerNode(player),
+                        ),
+                      );
                     }).toList(),
                   );
                 }).toList(),
@@ -164,7 +169,7 @@ class TacticalPitchWidget extends StatelessWidget {
     final players = lineup.startXI;
     if (players.isEmpty) return [];
 
-    // Check if players have grid coordinates (e.g. "1:1", "2:3")
+    // Check if players have valid multi-row grid coordinates (e.g. "1:1", "2:3")
     final hasGrid = players.any((p) => p.grid != null && p.grid!.contains(':'));
     if (hasGrid) {
       final Map<int, List<Player>> rowMap = {};
@@ -176,8 +181,38 @@ class TacticalPitchWidget extends StatelessWidget {
         }
         rowMap.putIfAbsent(rowIndex, () => []).add(p);
       }
-      final sortedKeys = rowMap.keys.toList()..sort();
-      return sortedKeys.map((k) => rowMap[k]!).toList();
+      final maxRowSize = rowMap.values.fold<int>(0, (m, r) => r.length > m ? r.length : m);
+      if (rowMap.length >= 2 && maxRowSize <= 5) {
+        final sortedKeys = rowMap.keys.toList()..sort();
+        return sortedKeys.map((k) => rowMap[k]!).toList();
+      }
+    }
+
+    // Group by position if grid is single-row or missing (e.g., ESPN fallback)
+    final gks = <Player>[];
+    final defs = <Player>[];
+    final mids = <Player>[];
+    final fwds = <Player>[];
+    for (final p in players) {
+      final pos = (p.pos ?? '').toUpperCase();
+      if (pos == 'G' || pos == 'GK') {
+        gks.add(p);
+      } else if (pos.startsWith('D') || ['CB', 'LB', 'RB', 'WB'].contains(pos)) {
+        defs.add(p);
+      } else if (pos.startsWith('F') || pos == 'ST' || pos == 'CF' || pos == 'LW' || pos == 'RW' || pos == 'A') {
+        fwds.add(p);
+      } else {
+        mids.add(p);
+      }
+    }
+    if (gks.isNotEmpty && (defs.isNotEmpty || mids.isNotEmpty || fwds.isNotEmpty) &&
+        defs.length <= 5 && mids.length <= 5 && fwds.length <= 5) {
+      return [
+        gks,
+        if (defs.isNotEmpty) defs,
+        if (mids.isNotEmpty) mids,
+        if (fwds.isNotEmpty) fwds,
+      ];
     }
 
     // Fallback using formation string e.g. "4-3-3" or "4-2-3-1"

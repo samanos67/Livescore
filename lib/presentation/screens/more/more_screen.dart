@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/api_constants.dart';
 import '../../../data/datasources/local/favorites_service.dart';
+import '../../../services/notification_service.dart';
 import '../../../services/rating_service.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../leagues/leagues_screen.dart';
@@ -21,11 +22,19 @@ class MoreScreen extends StatefulWidget {
 class _MoreScreenState extends State<MoreScreen> {
   final FavoritesService _favoritesService = FavoritesService();
   bool _notificationsEnabled = true;
+  bool _lineupAlertsEnabled = true;
+  bool _kickoffAlertsEnabled = true;
+  bool _goalAlertsEnabled = true;
+  bool _aiDigestEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _notificationsEnabled = _favoritesService.areNotificationsEnabled();
+    _lineupAlertsEnabled = _favoritesService.areLineupAlertsEnabled();
+    _kickoffAlertsEnabled = _favoritesService.areKickoffAlertsEnabled();
+    _goalAlertsEnabled = _favoritesService.areGoalAlertsEnabled();
+    _aiDigestEnabled = _favoritesService.areAiDigestAlertsEnabled();
   }
 
   Future<void> _rateApp() async {
@@ -213,13 +222,14 @@ class _MoreScreenState extends State<MoreScreen> {
           _buildSectionHeader('Push Notifications'),
           SwitchListTile(
             title: const Text('Match & News Alerts'),
-            subtitle: const Text('Instant goals, kickoff reminders & club news'),
+            subtitle: const Text('Receive background alerts even when app is closed'),
             value: _notificationsEnabled,
             activeColor: AppColors.primary,
             onChanged: (val) async {
               setState(() => _notificationsEnabled = val);
               final messenger = ScaffoldMessenger.of(context);
               await _favoritesService.setNotificationsEnabled(val);
+              await NotificationService().syncUserTopicSubscriptions();
               if (!mounted) return;
               messenger.showSnackBar(
                 SnackBar(
@@ -230,6 +240,49 @@ class _MoreScreenState extends State<MoreScreen> {
               );
             },
           ),
+          if (_notificationsEnabled) ...[
+            SwitchListTile(
+              title: const Text('Lineups Announced Alerts', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('Alert ~45m before kickoff when starting XIs drop', style: TextStyle(fontSize: 12)),
+              value: _lineupAlertsEnabled,
+              activeColor: AppColors.primary,
+              onChanged: (val) async {
+                setState(() => _lineupAlertsEnabled = val);
+                await _favoritesService.setLineupAlertsEnabled(val);
+              },
+            ),
+            SwitchListTile(
+              title: const Text('Match Kickoff Reminders', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('Alert right before your clubs kick off', style: TextStyle(fontSize: 12)),
+              value: _kickoffAlertsEnabled,
+              activeColor: AppColors.primary,
+              onChanged: (val) async {
+                setState(() => _kickoffAlertsEnabled = val);
+                await _favoritesService.setKickoffAlertsEnabled(val);
+              },
+            ),
+            SwitchListTile(
+              title: const Text('Live Goal Alerts', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('Instant score & goal updates', style: TextStyle(fontSize: 12)),
+              value: _goalAlertsEnabled,
+              activeColor: AppColors.primary,
+              onChanged: (val) async {
+                setState(() => _goalAlertsEnabled = val);
+                await _favoritesService.setGoalAlertsEnabled(val);
+              },
+            ),
+            SwitchListTile(
+              title: const Text('Daily Top AI Match Forecast', style: TextStyle(fontSize: 14)),
+              subtitle: const Text('High-confidence match forecasts & tactical alerts', style: TextStyle(fontSize: 12)),
+              value: _aiDigestEnabled,
+              activeColor: AppColors.primary,
+              onChanged: (val) async {
+                setState(() => _aiDigestEnabled = val);
+                await _favoritesService.setAiDigestAlertsEnabled(val);
+                await NotificationService().syncUserTopicSubscriptions();
+              },
+            ),
+          ],
 
           // ── App Settings & Support ───────────────────────────────────────
           _buildSectionHeader('Support & Legal'),

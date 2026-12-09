@@ -20,6 +20,18 @@ class MatchPrediction extends Equatable {
   final String disclaimer;
   final DateTime generatedAt;
 
+  // Enriched analytical fields
+  final String homeForm;
+  final String awayForm;
+  final int? homeRank;
+  final int? awayRank;
+  final int bttsProb;
+  final int over15Prob;
+  final int over25Prob;
+  final String keyMatchup;
+  final String playerToWatch;
+  final List<String> dataSources;
+
   const MatchPrediction({
     required this.fixtureId,
     required this.homeTeam,
@@ -39,9 +51,22 @@ class MatchPrediction extends Equatable {
     required this.model,
     required this.disclaimer,
     required this.generatedAt,
+    this.homeForm = '',
+    this.awayForm = '',
+    this.homeRank,
+    this.awayRank,
+    this.bttsProb = 50,
+    this.over15Prob = 72,
+    this.over25Prob = 48,
+    this.keyMatchup = '',
+    this.playerToWatch = '',
+    this.dataSources = const [],
   });
 
   String get predictedScoreString => '$predictedHomeScore - $predictedAwayScore';
+
+  int get doubleChanceHomeOrDraw => (homeWinProb + drawProb).clamp(0, 100);
+  int get doubleChanceAwayOrDraw => (awayWinProb + drawProb).clamp(0, 100);
 
   String get favoriteOutcome {
     if (homeWinProb > awayWinProb && homeWinProb > drawProb) {
@@ -51,6 +76,12 @@ class MatchPrediction extends Equatable {
     } else {
       return 'Draw ($drawProb%)';
     }
+  }
+
+  String get confidenceTier {
+    if (confidence >= 80) return 'High Confidence';
+    if (confidence >= 68) return 'Strong Signal';
+    return 'Competitive Matchup';
   }
 
   @override
@@ -73,5 +104,15 @@ class MatchPrediction extends Equatable {
         model,
         disclaimer,
         generatedAt,
+        homeForm,
+        awayForm,
+        homeRank,
+        awayRank,
+        bttsProb,
+        over15Prob,
+        over25Prob,
+        keyMatchup,
+        playerToWatch,
+        dataSources,
       ];
 }

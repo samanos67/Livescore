@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/local/favorites_service.dart';
+import '../../services/notification_service.dart';
 
 final favoritesServiceProvider = Provider<FavoritesService>((ref) {
   return FavoritesService();
@@ -18,8 +19,14 @@ class FavoritesNotifier extends StateNotifier<List<int>> {
   }
 
   Future<void> toggleFavorite(int teamId) async {
+    final wasFav = state.contains(teamId);
     await _service.toggleFavoriteTeam(teamId);
     state = _service.getFavoriteTeams(); // Update state
+    if (wasFav) {
+      NotificationService().unsubscribeFromTopic('team_$teamId');
+    } else {
+      NotificationService().subscribeToTopic('team_$teamId');
+    }
   }
 
   Future<void> toggle(int teamId) => toggleFavorite(teamId);
@@ -29,11 +36,19 @@ class FavoritesNotifier extends StateNotifier<List<int>> {
   Future<void> addMultiple(List<int> teamIds) async {
     await _service.addFavoriteTeams(teamIds);
     state = _service.getFavoriteTeams();
+    NotificationService().syncUserTopicSubscriptions();
   }
 
   Future<void> setFavorites(List<int> teamIds) async {
+    final oldFavs = List<int>.from(state);
     await _service.saveFavoriteTeams(teamIds);
     state = List<int>.from(teamIds);
+    for (final oldId in oldFavs) {
+      if (!teamIds.contains(oldId)) {
+        NotificationService().unsubscribeFromTopic('team_$oldId');
+      }
+    }
+    NotificationService().syncUserTopicSubscriptions();
   }
 }
 

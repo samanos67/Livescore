@@ -32,8 +32,35 @@ class FixtureModel extends Fixture {
 
     DateTime parsedDate;
     try {
+      final ts = (fixture['timestamp'] as num?)?.toInt() ?? 0;
       final rawDate = fixture['date']?.toString();
-      parsedDate = rawDate != null ? (DateTime.tryParse(rawDate) ?? DateTime.now()) : DateTime.now();
+      if (rawDate != null && rawDate.isNotEmpty) {
+        final parsed = DateTime.tryParse(rawDate);
+        if (parsed != null) {
+          // If backend omitted 'Z'/offset on an ISO timestamp, treat it as UTC
+          final hasZone = rawDate.endsWith('Z') ||
+              RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(rawDate);
+          final utcDate = hasZone
+              ? parsed.toUtc()
+              : DateTime.utc(
+                  parsed.year,
+                  parsed.month,
+                  parsed.day,
+                  parsed.hour,
+                  parsed.minute,
+                  parsed.second,
+                );
+          parsedDate = utcDate.toLocal();
+        } else if (ts > 0) {
+          parsedDate = DateTime.fromMillisecondsSinceEpoch(ts * 1000, isUtc: true).toLocal();
+        } else {
+          parsedDate = DateTime.now();
+        }
+      } else if (ts > 0) {
+        parsedDate = DateTime.fromMillisecondsSinceEpoch(ts * 1000, isUtc: true).toLocal();
+      } else {
+        parsedDate = DateTime.now();
+      }
     } catch (_) {
       parsedDate = DateTime.now();
     }

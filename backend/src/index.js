@@ -6,6 +6,7 @@ const NodeCache = require('node-cache');
 const RSSParser = require('rss-parser');
 const espnService = require('./espnService');
 const predictionService = require('./predictionService');
+const { startFcmMatchWatcher } = require('./fcmWatcher');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1681,6 +1682,102 @@ app.get('/fixtures/h2h/:homeId/:awayId', async (req, res) => {
   }
 });
 
+// ─── AI Predictions Helpers (Real Stats, Form, Standings, H2H, Boxscore) ────
+function computeTeamStatsByIdOrName(teamId, teamName) {
+  if (ALL_SEASON_FIXTURES.length === 0) return {};
+  const cleanName = (teamName || '').toLowerCase().trim();
+  const finished = ALL_SEASON_FIXTURES.filter(f => {
+    const isFinished = ['FT', 'AET', 'PEN'].includes(f.fixture?.status?.short);
+    if (!isFinished) return false;
+    const hId = f.teams?.home?.id;
+    const aId = f.teams?.away?.id;
+    if (teamId && (hId === teamId || aId === teamId)) return true;
+    if (cleanName) {
+      const hN = (f.teams?.home?.name || '').toLowerCase();
+      const aN = (f.teams?.away?.name || '').toLowerCase();
+      return (hN && (hN.includes(cleanName) || cleanName.includes(hN))) ||
+        (aN && (aN.includes(cleanName) || cleanName.includes(aN)));
+    }
+    return false;
+  });
+
+  if (finished.length === 0) return {};
+  finished.sort((a, b) => new Date(a.fixture?.date) - new Date(b.fixture?.date));
+
+  let wins = 0, draws = 0, losses = 0, gfTotal = 0, gaTotal = 0;
+  for (const f of finished) {
+    const hId = f.teams?.home?.id;
+    const hN = (f.teams?.home?.name || '').toLowerCase();
+    const isHome = (teamId && hId === teamId) || (cleanName && (hN.includes(cleanName) || cleanName.includes(hN)));
+    const gf = isHome ? (f.goals?.home ?? 0) : (f.goals?.away ?? 0);
+    const ga = isHome ? (f.goals?.away ?? 0) : (f.goals?.home ?? 0);
+    gfTotal += gf;
+    gaTotal += ga;
+    if (gf > ga) wins++;
+    else if (gf === ga) draws++;
+    else losses++;
+  }
+  const last5 = finished.slice(-5).map(f => {
+    const hId = f.teams?.home?.id;
+    const hN = (f.teams?.home?.name || '').toLowerCase();
+    const isHome = (teamId && hId === teamId) || (cleanName && (hN.includes(cleanName) || cleanName.includes(hN)));
+    const gf = isHome ? (f.goals?.home ?? 0) : (f.goals?.away ?? 0);
+    const ga = isHome ? (f.goals?.away ?? 0) : (f.goals?.home ?? 0);
+    return gf > ga ? 'W' : gf === ga ? 'D' : 'L';
+  });
+  const played = finished.length;
+  return {
+    played,
+    wins,
+    draws,
+    losses,
+    avgGoalsScored: (gfTotal / played).toFixed(2),
+    avgGoalsConceded: (gaTotal / played).toFixed(2),
+    form: last5,
+  };
+}
+
+function findLeagueRanks(leagueId, homeName, awayName) {
+  let homeRank = null;
+  let awayRank = null;
+  const keys = cache.keys().filter(k => k.startsWith('standings_'));
+  for (const k of keys) {
+    if (leagueId && !k.startsWith(`standings_${leagueId}_`)) continue;
+    const table = getCached(k);
+    if (!Array.isArray(table)) continue;
+    const hClean = (homeName || '').toLowerCase();
+    const aClean = (awayName || '').toLowerCase();
+    for (const row of table) {
+      const tName = (row.team?.name || '').toLowerCase();
+      if (!homeRank && tName && (tName.includes(hClean) || hClean.includes(tName))) homeRank = row.rank;
+      if (!awayRank && tName && (tName.includes(aClean) || aClean.includes(tName))) awayRank = row.rank;
+    }
+    if (homeRank || awayRank) break;
+  }
+  return { homeRank, awayRank };
+}
+
+function findH2HMatches(homeId, awayId, homeName, awayName) {
+  if (ALL_SEASON_FIXTURES.length === 0) return [];
+  const hClean = (homeName || '').toLowerCase();
+  const aClean = (awayName || '').toLowerCase();
+  return ALL_SEASON_FIXTURES.filter(f => {
+    const isFin = ['FT', 'AET', 'PEN'].includes(f.fixture?.status?.short);
+    if (!isFin) return false;
+    const fidH = f.teams?.home?.id;
+    const fidA = f.teams?.away?.id;
+    if (homeId && awayId && ((fidH === homeId && fidA === awayId) || (fidH === awayId && fidA === homeId))) {
+      return true;
+    }
+    const fnH = (f.teams?.home?.name || '').toLowerCase();
+    const fnA = (f.teams?.away?.name || '').toLowerCase();
+    return hClean && aClean && (
+      ((fnH.includes(hClean) || hClean.includes(fnH)) && (fnA.includes(aClean) || aClean.includes(fnA))) ||
+      ((fnH.includes(aClean) || aClean.includes(fnH)) && (fnA.includes(hClean) || hClean.includes(fnA)))
+    );
+  });
+}
+
 // ─── AI Predictions Endpoints ─────────────────────────────────────────────────
 // GET /predictions/today
 // Returns AI predictions for top matches taking place today and upcoming fixtures
@@ -1736,23 +1833,29 @@ app.get('/predictions/today', async (req, res) => {
       fixtures = ALL_SEASON_FIXTURES.slice(0, 15);
     }
 
-    const topFixtures = fixtures.slice(0, 20);
-    const predictions = [];
+    const topFixtures = fixtures.slice(0, 16);
+    const predictions = await Promise.all(
+      topFixtures.map(async (match) => {
+        try {
+          const homeTeam = match.teams?.home;
+          const awayTeam = match.teams?.away;
+          const homeStats = computeTeamStatsByIdOrName(homeTeam?.id, homeTeam?.name);
+          const awayStats = computeTeamStatsByIdOrName(awayTeam?.id, awayTeam?.name);
+          const h2h = findH2HMatches(homeTeam?.id, awayTeam?.id, homeTeam?.name, awayTeam?.name);
+          const { homeRank, awayRank } = findLeagueRanks(match.league?.id, homeTeam?.name, awayTeam?.name);
+          return await predictionService.generatePrediction(match, homeStats, awayStats, h2h, { homeRank, awayRank });
+        } catch (err) {
+          console.warn(`[predictions/today] Error for fixture ${match.fixture?.id}:`, err.message);
+          return null;
+        }
+      })
+    );
 
-    for (const match of topFixtures) {
-      try {
-        const pred = await predictionService.generatePrediction(match);
-        predictions.push(pred);
-      } catch (err) {
-        console.warn(`[predictions/today] Error for fixture ${match.fixture?.id}:`, err.message);
-      }
-    }
+    const validPredictions = predictions.filter(Boolean);
+    validPredictions.sort((a, b) => b.confidence - a.confidence);
 
-    // Sort by highest confidence first
-    predictions.sort((a, b) => b.confidence - a.confidence);
-
-    setCache(cacheKey, predictions, TTL.PREDICTIONS);
-    return res.json({ response: predictions, source: 'ai-prediction-engine', count: predictions.length });
+    setCache(cacheKey, validPredictions, TTL.PREDICTIONS);
+    return res.json({ response: validPredictions, source: 'ai-prediction-engine', count: validPredictions.length });
   } catch (err) {
     console.error('[predictions/today] Error:', err.message);
     res.status(500).json({ error: 'Failed to generate predictions for today', message: err.message });
@@ -1767,7 +1870,7 @@ app.get('/predictions/:fixtureId', async (req, res) => {
   const cacheKey = `prediction_${fixtureId}`;
   const isRefresh = req.query.refresh === 'true' || req.query.fresh === 'true';
   const cached = isRefresh ? null : getCached(cacheKey);
-  if (cached) return res.json({ response: cached, source: 'cache' });
+  if (cached && !req.query.live) return res.json({ response: cached, source: 'cache' });
 
   try {
     let match = MATCH_LOOKUP.get(fid);
@@ -1789,7 +1892,6 @@ app.get('/predictions/:fixtureId', async (req, res) => {
     }
 
     if (!match) {
-      // Support query parameters ?home=TeamA&away=TeamB&league=Name
       if (req.query.home || req.query.away) {
         match = {
           fixture: { id: fid },
@@ -1806,19 +1908,49 @@ app.get('/predictions/:fixtureId', async (req, res) => {
 
     const homeTeam = match.teams?.home;
     const awayTeam = match.teams?.away;
-    const h2h = [];
-    if (ALL_SEASON_FIXTURES.length > 0 && homeTeam?.id && awayTeam?.id) {
-      for (const f of ALL_SEASON_FIXTURES) {
-        const hid = f.teams?.home?.id;
-        const aid = f.teams?.away?.id;
-        if ((hid === homeTeam.id && aid === awayTeam.id) || (hid === awayTeam.id && aid === homeTeam.id)) {
-          h2h.push(f);
+    const homeStats = computeTeamStatsByIdOrName(homeTeam?.id, homeTeam?.name);
+    const awayStats = computeTeamStatsByIdOrName(awayTeam?.id, awayTeam?.name);
+    const h2h = findH2HMatches(homeTeam?.id, awayTeam?.id, homeTeam?.name, awayTeam?.name);
+    const { homeRank, awayRank } = findLeagueRanks(match.league?.id, homeTeam?.name, awayTeam?.name);
+
+    // Enrich with ESPN live boxscore / lineups summary when available
+    let liveStats = null;
+    let lineupSummary = '';
+    try {
+      const summary = await espnService.getMatchSummary(fixtureId);
+      if (summary) {
+        const rosters = espnService.extractLineups(summary);
+        if (rosters.length > 0) {
+          lineupSummary = rosters
+            .map(r => `${r.team.name} (${r.formation}): ${(r.startXI || []).slice(0, 4).map(p => p.player.name).join(', ')}`)
+            .join(' | ');
+        }
+        const box = espnService.extractStatistics(summary);
+        if (box.length > 0) {
+          const getStatVal = (tId, label) => {
+            const row = box.find(s => s.team.id === tId && (s.type || '').toLowerCase().includes(label));
+            return parseInt(row?.value) || 0;
+          };
+          liveStats = {
+            homeShotsOnTarget: getStatVal(homeTeam?.id, 'on target') || getStatVal(homeTeam?.id, 'on goal'),
+            awayShotsOnTarget: getStatVal(awayTeam?.id, 'on target') || getStatVal(awayTeam?.id, 'on goal'),
+            homeRedCards: getStatVal(homeTeam?.id, 'red'),
+            awayRedCards: getStatVal(awayTeam?.id, 'red'),
+          };
         }
       }
-    }
+    } catch (_) {}
 
-    const prediction = await predictionService.generatePrediction(match, {}, {}, h2h);
-    setCache(cacheKey, prediction, TTL.PREDICTIONS);
+    const prediction = await predictionService.generatePrediction(match, homeStats, awayStats, h2h, {
+      homeRank,
+      awayRank,
+      liveStats,
+      lineupSummary,
+    });
+
+    if (!match.isLive) {
+      setCache(cacheKey, prediction, TTL.PREDICTIONS);
+    }
     return res.json({ response: prediction, source: 'ai-prediction-engine' });
   } catch (err) {
     console.error(`[prediction] Error generating prediction for ${fixtureId}:`, err.message);
@@ -2078,4 +2210,7 @@ app.listen(PORT, () => {
 
   // Preload fixtures for the season in background
   preloadAllFixtures().catch(e => console.error('[preload] Initial load error:', e.message));
+
+  // Start optional FCM server push watcher if FIREBASE_SERVICE_ACCOUNT_JSON is configured
+  startFcmMatchWatcher();
 });

@@ -9,11 +9,16 @@ class TeamModel extends Team {
   });
 
   factory TeamModel.fromJson(Map<String, dynamic> json) {
+    final rawId = json['id'];
+    final int parsedId = rawId is num
+        ? rawId.toInt()
+        : (int.tryParse(rawId?.toString() ?? '') ?? 0);
+
     return TeamModel(
-      id: json['id'] ?? 0,
+      id: parsedId,
       name: json['name']?.toString() ?? 'Unknown Team',
       logoUrl: json['logo']?.toString() ?? '',
-      winner: json['winner'] as bool?,
+      winner: json['winner'] is bool ? json['winner'] as bool : null,
     );
   }
 

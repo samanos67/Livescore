@@ -314,21 +314,104 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                   ],
                 ),
 
-                const SizedBox(height: 16),
+                // ─── Form & Standings Strip (if available) ───────────
+                if (p.homeForm.isNotEmpty || p.awayForm.isNotEmpty || p.homeRank != null || p.awayRank != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF131720),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildFormSide(
+                            rank: p.homeRank,
+                            form: p.homeForm,
+                            alignRight: false,
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            'FORM',
+                            style: TextStyle(color: Colors.grey, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildFormSide(
+                            rank: p.awayRank,
+                            form: p.awayForm,
+                            alignRight: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                // ─── Quick Goal Markets & Double Chance Strip ────────
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _buildChip(
+                      label: 'BTTS: ${p.bttsProb}%',
+                      icon: Icons.sports_soccer,
+                      color: p.bttsProb >= 55 ? const Color(0xFF00D084) : Colors.grey.shade400,
+                    ),
+                    _buildChip(
+                      label: 'Over 1.5: ${p.over15Prob}%',
+                      icon: Icons.bolt,
+                      color: p.over15Prob >= 70 ? const Color(0xFF00D084) : Colors.grey.shade400,
+                    ),
+                    _buildChip(
+                      label: 'Over 2.5: ${p.over25Prob}%',
+                      icon: Icons.trending_up,
+                      color: p.over25Prob >= 55 ? const Color(0xFF00D084) : Colors.grey.shade400,
+                    ),
+                    _buildChip(
+                      label: p.homeWinProb >= p.awayWinProb
+                          ? '1X: ${p.doubleChanceHomeOrDraw}%'
+                          : 'X2: ${p.doubleChanceAwayOrDraw}%',
+                      icon: Icons.shield_outlined,
+                      color: const Color(0xFF3B82F6),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 14),
                 const Divider(color: Color(0xFF2C3444), height: 1),
                 const SizedBox(height: 14),
 
                 // ─── Key Factors ──────────────────────────────────
-                const Row(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Icon(Icons.analytics_outlined, color: Colors.white70, size: 16),
-                    SizedBox(width: 6),
+                    const Row(
+                      children: [
+                        Icon(Icons.analytics_outlined, color: Colors.white70, size: 16),
+                        SizedBox(width: 6),
+                        Text(
+                          'Key Statistical Signals',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                     Text(
-                      'Key Signals',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                      p.confidenceTier,
+                      style: const TextStyle(
+                        color: Color(0xFF00D084),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -343,9 +426,57 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
                 if (isUnlocked) ...[
                   for (int i = 1; i < p.keyFactors.length; i++)
                     _buildFactorRow(p.keyFactors[i]),
-                  
-                  const SizedBox(height: 14),
-                  
+
+                  if (p.keyMatchup.isNotEmpty || p.playerToWatch.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF131720),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white10),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (p.keyMatchup.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.compare_arrows, color: Color(0xFFF59E0B), size: 15),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      'Key Duel: ${p.keyMatchup}',
+                                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (p.playerToWatch.isNotEmpty)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(Icons.star_outline, color: Color(0xFF00D084), size: 15),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'Player to Watch: ${p.playerToWatch}',
+                                    style: TextStyle(color: Colors.grey.shade300, fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 12),
+
                   // Tactical Insight
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -388,26 +519,26 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
 
                   const SizedBox(height: 12),
 
-                  // Stat Badges (BTTS & Over 2.5)
+                  // Data Sources & Model Badges
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _buildChip(
-                        label: 'Both Teams Score: ${p.btts ? "Yes" : "No"}',
-                        icon: Icons.sports_soccer,
-                        color: p.btts ? const Color(0xFF00D084) : Colors.grey,
-                      ),
-                      _buildChip(
-                        label: 'Over 2.5 Goals: ${p.over25Goals ? "Yes" : "No"}',
-                        icon: Icons.trending_up,
-                        color: p.over25Goals ? const Color(0xFF00D084) : Colors.grey,
-                      ),
-                      _buildChip(
-                        label: p.model.contains('gemini') ? 'Gemini AI Verified' : 'Statistical Model',
-                        icon: Icons.verified,
-                        color: const Color(0xFF3B82F6),
-                      ),
+                      if (p.dataSources.isNotEmpty)
+                        for (final src in p.dataSources.take(4))
+                          _buildChip(
+                            label: src,
+                            icon: Icons.verified_outlined,
+                            color: const Color(0xFF3B82F6),
+                          )
+                      else
+                        _buildChip(
+                          label: p.model.contains('groq')
+                              ? 'Groq Llama 3.3 AI'
+                              : (p.model.contains('gemini') ? 'Gemini AI Verified' : 'Dixon-Coles Model'),
+                          icon: Icons.verified,
+                          color: const Color(0xFF3B82F6),
+                        ),
                     ],
                   ),
                 ] else ...[
@@ -500,6 +631,65 @@ class _PredictionCardWidgetState extends ConsumerState<PredictionCardWidget> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFormSide({
+    int? rank,
+    required String form,
+    required bool alignRight,
+  }) {
+    final badges = form
+        .split('-')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .take(5)
+        .toList();
+
+    final children = <Widget>[
+      if (rank != null)
+        Container(
+          margin: EdgeInsets.only(
+            right: alignRight ? 0 : 6,
+            left: alignRight ? 6 : 0,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.white10,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            '#$rank',
+            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+          ),
+        ),
+      for (final b in badges)
+        Container(
+          width: 16,
+          height: 16,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            color: b == 'W'
+                ? const Color(0xFF00D084)
+                : (b == 'D' ? const Color(0xFFF59E0B) : Colors.redAccent),
+            borderRadius: BorderRadius.circular(3),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            b,
+            style: const TextStyle(
+              color: Colors.black,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ),
+    ];
+
+    return Row(
+      mainAxisAlignment: alignRight ? MainAxisAlignment.end : MainAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: alignRight ? children.reversed.toList() : children,
     );
   }
 

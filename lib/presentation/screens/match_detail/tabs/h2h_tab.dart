@@ -216,7 +216,7 @@ class H2HTab extends ConsumerWidget {
                 style: const TextStyle(color: Colors.grey, fontSize: 11),
               ),
               Text(
-                DateFormat('d MMM yyyy').format(match.date),
+                DateFormat('d MMM yyyy').format(match.date.toLocal()),
                 style: const TextStyle(color: Colors.grey, fontSize: 11),
               ),
             ],

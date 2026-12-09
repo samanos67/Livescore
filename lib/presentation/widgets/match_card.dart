@@ -148,7 +148,7 @@ class MatchCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          DateFormat('HH:mm').format(fixture.date),
+          DateFormat('HH:mm').format(fixture.date.toLocal()),
           style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 20,

@@ -244,7 +244,7 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
             children: [
               _buildInfoChip(
                 Icons.calendar_today,
-                DateFormat('EEE, d MMM yyyy • HH:mm').format(fixture.date),
+                DateFormat('EEE, d MMM yyyy • HH:mm').format(fixture.date.toLocal()),
               ),
               if (fixture.referee != 'Unknown' && fixture.referee.isNotEmpty)
                 _buildInfoChip(Icons.sports, fixture.referee),
@@ -292,7 +292,7 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              DateFormat('HH:mm').format(fixture.date),
+              DateFormat('HH:mm').format(fixture.date.toLocal()),
               style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 22,
@@ -426,7 +426,7 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
             title: 'KICK OFF',
             icon: Icons.sports,
             color: AppColors.primary,
-            subtitle: DateFormat('HH:mm').format(fixture.date),
+            subtitle: DateFormat('HH:mm').format(fixture.date.toLocal()),
           ),
 
           // 2. 1st Half Events
@@ -857,7 +857,7 @@ class _OverviewTabState extends ConsumerState<OverviewTab> {
             _buildDetailRow('Referee', fixture.referee),
           _buildDetailRow(
             'Date & Time',
-            DateFormat('EEEE, d MMMM yyyy • HH:mm').format(fixture.date),
+            DateFormat('EEEE, d MMMM yyyy • HH:mm').format(fixture.date.toLocal()),
           ),
           _buildDetailRow('Status', fixture.statusLong),
         ],

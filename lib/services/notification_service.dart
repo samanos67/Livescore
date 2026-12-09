@@ -1,56 +1,99 @@
 import 'dart:io';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import '../domain/entities/news_article.dart';
+import '../data/datasources/local/favorites_service.dart';
 import '../domain/entities/fixture.dart';
-import '../domain/entities/team.dart';
 import '../domain/entities/league.dart';
+import '../domain/entities/news_article.dart';
+import '../domain/entities/team.dart';
 import '../presentation/screens/common/in_app_article_screen.dart';
 import '../presentation/screens/match_detail/match_detail_screen.dart';
+import '../presentation/screens/predictions/predictions_screen.dart';
+
+/// Top-level background handler for Firebase Cloud Messaging
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
+
+  // If message has only `data` (no `notification` block), display local alert
+  if (message.notification == null && message.data.isNotEmpty) {
+    final title = message.data['title']?.toString() ?? 'GoalPulse Live Update';
+    final body = message.data['body']?.toString() ?? '';
+    final payload = message.data['payload']?.toString();
+    if (body.isNotEmpty) {
+      final notif = NotificationService();
+      await notif.init(requestPerm: false, initFirebase: false);
+      await notif.showInstantAlert(
+        id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+        title: title,
+        body: body,
+        payload: payload,
+      );
+    }
+  }
+}
 
 /// Global notification service supporting:
-/// 1. Instant Goal Alerts
-/// 2. Match Kickoff Reminders (scheduled before match start)
-/// 3. Favorite Team & Match Notifications
-/// 4. Breaking Football News Alerts with Deep Linking
+/// 1. Firebase Cloud Messaging (FCM) push notifications when app is closed
+/// 2. Scheduled local notifications using device's true IANA timezone (Play-safe inexact mode)
+/// 3. Automatic Lineups-Announced & Kickoff reminders for followed teams
+/// 4. Instant Goal & Breaking News alerts with Deep Linking
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
   NotificationService._internal();
 
   /// Global navigator key for deep linking when notifications are tapped
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  bool _firebaseListenersAttached = false;
   String? _pendingPayload;
 
   // Channels
   static const String _goalChannelId = 'live_goal_alerts';
   static const String _goalChannelName = 'Live Goal Alerts';
-  static const String _goalChannelDesc = 'Instant notifications when goals are scored';
+  static const String _goalChannelDesc =
+      'Instant notifications when goals are scored';
 
   static const String _kickoffChannelId = 'match_kickoff_alerts';
   static const String _kickoffChannelName = 'Match Kickoff Reminders';
-  static const String _kickoffChannelDesc = 'Reminders 15 minutes before your matches kick off';
+  static const String _kickoffChannelDesc =
+      'Reminders when your followed matches are about to kick off';
+
+  static const String _lineupChannelId = 'match_lineup_alerts';
+  static const String _lineupChannelName = 'Lineups Announced Alerts';
+  static const String _lineupChannelDesc =
+      'Alerts when confirmed starting XIs and formations are available';
 
   static const String _newsChannelId = 'football_news_alerts';
-  static const String _newsChannelName = 'Football News & Breaking Updates';
-  static const String _newsChannelDesc = 'Breaking football news and updates about your favourite teams';
+  static const String _newsChannelName = 'Football News & AI Forecasts';
+  static const String _newsChannelDesc =
+      'Breaking football news and daily high-confidence AI match forecasts';
 
   /// Track active subscribed team / match topics
   final Set<String> _subscribedTopics = {};
 
-  Future<void> init() async {
+  Future<void> init({
+    bool requestPerm = true,
+    bool initFirebase = true,
+  }) async {
     if (_isInitialized) return;
 
     try {
-      tz.initializeTimeZones();
+      await _configureLocalTimezone();
 
       const androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -73,15 +116,63 @@ class NotificationService {
         },
       );
 
-      // Check if launched from a notification tap
-      final launchDetails = await _notificationsPlugin.getNotificationAppLaunchDetails();
-      if (launchDetails?.didNotificationLaunchApp ?? false) {
-        _pendingPayload = launchDetails?.notificationResponse?.payload;
-        debugPrint('App launched with pending notification payload: $_pendingPayload');
+      // Create Android notification channels explicitly for FCM & scheduled notifications
+      if (!kIsWeb && Platform.isAndroid) {
+        final androidPlugin = _notificationsPlugin
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        if (androidPlugin != null) {
+          await androidPlugin.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _goalChannelId,
+              _goalChannelName,
+              description: _goalChannelDesc,
+              importance: Importance.max,
+            ),
+          );
+          await androidPlugin.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _kickoffChannelId,
+              _kickoffChannelName,
+              description: _kickoffChannelDesc,
+              importance: Importance.high,
+            ),
+          );
+          await androidPlugin.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _lineupChannelId,
+              _lineupChannelName,
+              description: _lineupChannelDesc,
+              importance: Importance.high,
+            ),
+          );
+          await androidPlugin.createNotificationChannel(
+            const AndroidNotificationChannel(
+              _newsChannelId,
+              _newsChannelName,
+              description: _newsChannelDesc,
+              importance: Importance.defaultImportance,
+            ),
+          );
+        }
       }
 
-      // Request permissions (Android 13+)
-      await requestPermissions();
+      // Check if launched from a local notification tap
+      final launchDetails =
+          await _notificationsPlugin.getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp ?? false) {
+        _pendingPayload = launchDetails?.notificationResponse?.payload;
+        debugPrint(
+            'App launched with pending notification payload: $_pendingPayload');
+      }
+
+      if (requestPerm) {
+        await requestPermissions();
+      }
+
+      if (initFirebase && !kIsWeb) {
+        await _initFirebaseMessaging();
+      }
 
       _isInitialized = true;
       debugPrint('NotificationService initialized successfully');
@@ -90,12 +181,124 @@ class NotificationService {
     }
   }
 
+  /// Configure tz.local using the phone's true IANA timezone across all countries
+  Future<void> _configureLocalTimezone() async {
+    tz.initializeTimeZones();
+    try {
+      final String tzName = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(tzName));
+      debugPrint('Configured local timezone: $tzName');
+      return;
+    } catch (e) {
+      debugPrint('FlutterTimezone lookup fallback: $e');
+    }
+
+    // Fallback: pick first tz location matching current OS UTC offset
+    try {
+      final offsetMs = DateTime.now().timeZoneOffset.inMilliseconds;
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      for (final entry in tz.timeZoneDatabase.locations.entries) {
+        final zone = entry.value.timeZone(nowMs);
+        if (zone.offset == offsetMs) {
+          tz.setLocalLocation(entry.value);
+          debugPrint('Configured offset-matched timezone: ${entry.key}');
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  /// Initialize Firebase Cloud Messaging for closed-app remote push notifications
+  Future<void> _initFirebaseMessaging() async {
+    if (_firebaseListenersAttached) return;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      // Foreground FCM messages -> render as local banner
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        final title = message.notification?.title ??
+            message.data['title']?.toString() ??
+            'GoalPulse Alert';
+        final body = message.notification?.body ??
+            message.data['body']?.toString() ??
+            '';
+        final payload = message.data['payload']?.toString();
+        if (body.isNotEmpty) {
+          showInstantAlert(
+            id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+            title: title,
+            body: body,
+            payload: payload,
+          );
+        }
+      });
+
+      // Tapped FCM notification when app was backgrounded
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        final payload = message.data['payload']?.toString();
+        handlePayload(payload);
+      });
+
+      // Tapped FCM notification when app was terminated
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        final payload = initialMessage.data['payload']?.toString();
+        if (payload != null && payload.isNotEmpty) {
+          _pendingPayload = payload;
+        }
+      }
+
+      _firebaseListenersAttached = true;
+
+      // Sync FCM topic subscriptions based on user preferences
+      await syncUserTopicSubscriptions();
+    } catch (e) {
+      debugPrint('FCM setup skipped/unavailable: $e');
+    }
+  }
+
+  /// Subscribe/unsubscribe FCM topics based on followed teams and alert toggles
+  Future<void> syncUserTopicSubscriptions() async {
+    try {
+      final favService = FavoritesService();
+      final enabled = favService.areNotificationsEnabled();
+      final followedIds = favService.getFavoriteTeams();
+
+      if (!enabled) {
+        await unsubscribeFromTopic('all_users');
+        await unsubscribeFromTopic('daily_ai_picks');
+        for (final id in followedIds) {
+          await unsubscribeFromTopic('team_$id');
+        }
+        return;
+      }
+
+      await subscribeToTopic('all_users');
+      if (favService.areAiDigestAlertsEnabled()) {
+        await subscribeToTopic('daily_ai_picks');
+      } else {
+        await unsubscribeFromTopic('daily_ai_picks');
+      }
+
+      for (final id in followedIds) {
+        await subscribeToTopic('team_$id');
+      }
+    } catch (e) {
+      debugPrint('Error syncing FCM topics: $e');
+    }
+  }
+
   /// Check and process any pending payload after UI mounts
   void checkPendingPayload() {
     if (_pendingPayload != null) {
       final payload = _pendingPayload;
       _pendingPayload = null;
-      Future.delayed(const Duration(milliseconds: 600), () {
+      Future.delayed(const Duration(milliseconds: 500), () {
         handlePayload(payload);
       });
     }
@@ -109,6 +312,13 @@ class NotificationService {
     final navState = navigatorKey.currentState;
     if (navState == null) {
       debugPrint('Navigator state not ready yet for deep link');
+      return;
+    }
+
+    if (payload == 'predictions') {
+      navState.push(
+        MaterialPageRoute(builder: (_) => const PredictionsScreen()),
+      );
       return;
     }
 
@@ -143,20 +353,23 @@ class NotificationService {
       final homeScore = parts.length > 4 ? int.tryParse(parts[4]) : null;
       final awayScore = parts.length > 5 ? int.tryParse(parts[5]) : null;
       final status = parts.length > 6 ? parts[6] : 'LIVE';
+      final initialTab = parts.length > 7 ? (int.tryParse(parts[7]) ?? 0) : 0;
 
       navState.push(
         MaterialPageRoute(
           builder: (_) => MatchDetailScreen(
+            initialTabIndex: initialTab,
             fixture: Fixture(
               id: id,
               referee: '',
-              timezone: 'UTC',
+              timezone: DateTime.now().timeZoneName,
               date: DateTime.now(),
               timestamp: DateTime.now().millisecondsSinceEpoch ~/ 1000,
               statusLong: status,
               statusShort: status,
-              elapsed: 45,
-              league: const League(id: 0, name: 'Live Match', country: '', logoUrl: ''),
+              elapsed: status == 'NS' ? null : 45,
+              league: const League(
+                  id: 0, name: 'Match Update', country: '', logoUrl: ''),
               homeTeam: Team(id: 0, name: home, logoUrl: ''),
               awayTeam: Team(id: 0, name: away, logoUrl: ''),
               goalsHome: homeScore,
@@ -193,6 +406,8 @@ class NotificationService {
     return false;
   }
 
+  int _safeNotifId(int raw) => raw.abs() % 2147483000;
+
   /// Show an instant goal notification banner on the lock screen
   Future<void> showGoalAlert({
     required int matchId,
@@ -204,7 +419,9 @@ class NotificationService {
     required int awayScore,
   }) async {
     final title = 'GOAL! $homeTeam $homeScore - $awayScore $awayTeam';
-    final body = '$scorerName ($minute\') scores for ${homeScore > awayScore ? homeTeam : awayTeam}!';
+    final body = scorerName.isNotEmpty && scorerName != 'Live Goal'
+        ? '$scorerName ($minute\')! Tap to view live match stats.'
+        : 'Score updated ($minute\')! Tap to follow live match tracker.';
 
     const androidDetails = AndroidNotificationDetails(
       _goalChannelId,
@@ -227,15 +444,54 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      matchId,
+      _safeNotifId(matchId),
       title,
       body,
       notificationDetails,
-      payload: 'match|$matchId|$homeTeam|$awayTeam|$homeScore|$awayScore|1H',
+      payload: 'match|$matchId|$homeTeam|$awayTeam|$homeScore|$awayScore|1H|0',
     );
   }
 
-  /// Show a general instant notification (e.g. Red Card, Full Time)
+  /// Show an instant lineup-announced notification (deep-links to Lineups tab)
+  Future<void> showLineupAlert({
+    required int matchId,
+    required String homeTeam,
+    required String awayTeam,
+    String formation = '',
+  }) async {
+    final title = 'Starting Lineups Out: $homeTeam vs $awayTeam';
+    final body = formation.isNotEmpty
+        ? 'Official XI & $formation tactical lineup is ready. Tap to view!'
+        : 'Starting XIs & formations are now available. Tap to view Lineups!';
+
+    const androidDetails = AndroidNotificationDetails(
+      _lineupChannelId,
+      _lineupChannelName,
+      channelDescription: _lineupChannelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: true,
+    );
+
+    const notificationDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
+    );
+
+    await _notificationsPlugin.show(
+      _safeNotifId(matchId * 10 + 1),
+      title,
+      body,
+      notificationDetails,
+      payload: 'match|$matchId|$homeTeam|$awayTeam|0|0|NS|2',
+    );
+  }
+
+  /// Show a general instant notification (e.g. Kickoff, Red Card, Full Time)
   Future<void> showInstantAlert({
     required int id,
     required String title,
@@ -261,7 +517,7 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      id,
+      _safeNotifId(id),
       title,
       body,
       notificationDetails,
@@ -269,58 +525,174 @@ class NotificationService {
     );
   }
 
-  /// Schedule a match kickoff reminder 15 minutes before the match begins
+  /// Schedule a match kickoff reminder using Play-safe inexactAllowWhileIdle
   Future<void> scheduleMatchKickoffReminder({
     required int matchId,
     required String homeTeam,
     required String awayTeam,
     required DateTime kickoffTime,
+    int minutesBefore = 5,
   }) async {
-    final reminderTime = kickoffTime.subtract(const Duration(minutes: 15));
-    if (reminderTime.isBefore(DateTime.now())) {
-      debugPrint('Kickoff reminder time is in the past, skipping schedule');
-      return;
+    try {
+      final localKickoff = kickoffTime.toLocal();
+      final reminderTime =
+          localKickoff.subtract(Duration(minutes: minutesBefore));
+      if (reminderTime.isBefore(DateTime.now())) {
+        return;
+      }
+
+      final scheduledDate = tz.TZDateTime.from(reminderTime, tz.local);
+
+      const androidDetails = AndroidNotificationDetails(
+        _kickoffChannelId,
+        _kickoffChannelName,
+        channelDescription: _kickoffChannelDesc,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+      );
+
+      const notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      );
+
+      await _notificationsPlugin.zonedSchedule(
+        _safeNotifId(matchId * 10 + 2),
+        'Kickoff Soon: $homeTeam vs $awayTeam',
+        '$homeTeam vs $awayTeam kicks off in $minutesBefore mins! Open GoalPulse for live scores & AI signals.',
+        scheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'match|$matchId|$homeTeam|$awayTeam|0|0|NS|0',
+      );
+    } catch (e) {
+      debugPrint('Failed scheduling kickoff reminder: $e');
     }
+  }
 
-    final scheduledDate = tz.TZDateTime.from(reminderTime, tz.local);
+  /// Schedule a reminder ~45 minutes before kickoff to check lineups
+  Future<void> scheduleLineupAvailableReminder({
+    required int matchId,
+    required String homeTeam,
+    required String awayTeam,
+    required DateTime kickoffTime,
+  }) async {
+    try {
+      final localKickoff = kickoffTime.toLocal();
+      final reminderTime = localKickoff.subtract(const Duration(minutes: 45));
+      if (reminderTime.isBefore(DateTime.now())) {
+        return;
+      }
 
-    const androidDetails = AndroidNotificationDetails(
-      _kickoffChannelId,
-      _kickoffChannelName,
-      channelDescription: _kickoffChannelDesc,
-      importance: Importance.high,
-      priority: Priority.high,
-      playSound: true,
-    );
+      final scheduledDate = tz.TZDateTime.from(reminderTime, tz.local);
 
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-    );
+      const androidDetails = AndroidNotificationDetails(
+        _lineupChannelId,
+        _lineupChannelName,
+        channelDescription: _lineupChannelDesc,
+        importance: Importance.high,
+        priority: Priority.high,
+        playSound: true,
+      );
 
-    await _notificationsPlugin.zonedSchedule(
-      matchId,
-      'Match Kickoff Soon!',
-      '$homeTeam vs $awayTeam kicks off in 15 minutes.',
-      scheduledDate,
-      notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      payload: 'match|$matchId|$homeTeam|$awayTeam|0|0|NS',
-    );
+      const notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      );
 
-    debugPrint('Scheduled kickoff reminder for match $matchId at $reminderTime');
+      await _notificationsPlugin.zonedSchedule(
+        _safeNotifId(matchId * 10 + 1),
+        'Lineups Window Open: $homeTeam vs $awayTeam',
+        'Starting XIs are dropping ahead of kickoff. Tap to check formations & AI forecast!',
+        scheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'match|$matchId|$homeTeam|$awayTeam|0|0|NS|2',
+      );
+    } catch (e) {
+      debugPrint('Failed scheduling lineup reminder: $e');
+    }
+  }
+
+  /// Automatically schedule lineup & kickoff alerts for followed teams / upcoming fixtures
+  Future<void> scheduleAutoRemindersForFixtures(
+    List<Fixture> fixtures,
+    List<int> favoriteTeamIds,
+  ) async {
+    try {
+      final favService = FavoritesService();
+      if (!favService.areNotificationsEnabled()) return;
+
+      final lineupEnabled = favService.areLineupAlertsEnabled();
+      final kickoffEnabled = favService.areKickoffAlertsEnabled();
+      if (!lineupEnabled && !kickoffEnabled) return;
+
+      final now = DateTime.now();
+      final horizon = now.add(const Duration(hours: 36));
+
+      final upcoming = fixtures.where((f) {
+        final local = f.date.toLocal();
+        return f.statusShort == 'NS' &&
+            local.isAfter(now) &&
+            local.isBefore(horizon);
+      }).toList();
+
+      if (upcoming.isEmpty) return;
+
+      // Prioritize followed clubs, then fall back to first 3 marquee fixtures
+      final followedMatches = upcoming
+          .where((f) =>
+              favoriteTeamIds.contains(f.homeTeam.id) ||
+              favoriteTeamIds.contains(f.awayTeam.id))
+          .toList();
+
+      final targets = followedMatches.isNotEmpty
+          ? followedMatches.take(8).toList()
+          : upcoming.take(3).toList();
+
+      for (final f in targets) {
+        if (lineupEnabled) {
+          await scheduleLineupAvailableReminder(
+            matchId: f.id,
+            homeTeam: f.homeTeam.name,
+            awayTeam: f.awayTeam.name,
+            kickoffTime: f.date,
+          );
+        }
+        if (kickoffEnabled) {
+          await scheduleMatchKickoffReminder(
+            matchId: f.id,
+            homeTeam: f.homeTeam.name,
+            awayTeam: f.awayTeam.name,
+            kickoffTime: f.date,
+            minutesBefore: 5,
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('scheduleAutoRemindersForFixtures error: $e');
+    }
   }
 
   /// Cancel a scheduled reminder for a match
   Future<void> cancelMatchReminder(int matchId) async {
-    await _notificationsPlugin.cancel(matchId);
-    debugPrint('Cancelled reminder for match $matchId');
+    await _notificationsPlugin.cancel(_safeNotifId(matchId));
+    await _notificationsPlugin.cancel(_safeNotifId(matchId * 10 + 1));
+    await _notificationsPlugin.cancel(_safeNotifId(matchId * 10 + 2));
+    debugPrint('Cancelled reminders for match $matchId');
   }
 
   /// Show a Breaking Football News notification alert
@@ -343,7 +715,7 @@ class NotificationService {
       enableVibration: true,
       styleInformation: BigTextStyleInformation(
         body,
-        contentTitle: '📰 $title',
+        contentTitle: title,
         summaryText: source,
       ),
     );
@@ -358,54 +730,33 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      id,
-      '📰 $title',
+      _safeNotifId(id),
+      title,
       body,
       notificationDetails,
       payload: payload,
     );
   }
 
-  /// Trigger a live test Goal notification to verify sound, vibration & match deep link
-  Future<void> testSendGoalNotification() async {
-    await showGoalAlert(
-      matchId: 1205934,
-      homeTeam: 'Arsenal',
-      awayTeam: 'Chelsea',
-      scorerName: 'Bukayo Saka',
-      minute: 23,
-      homeScore: 1,
-      awayScore: 0,
-    );
-  }
-
-  /// Trigger a live test News notification to verify news deep linking & re-engagement
-  Future<void> testSendNewsNotification([NewsArticle? article]) async {
-    final title = article?.title ?? 'Breaking Transfer News: Star Winger Finalizes €80M Deal';
-    final source = article?.source ?? 'Sky Sports';
-    final desc = article?.description.isNotEmpty == true
-        ? article!.description
-        : 'Full terms agreed on long-term contract ahead of upcoming derby match.';
-    final url = article?.url ?? 'https://www.skysports.com/football/news';
-
-    await showNewsAlert(
-      id: 999901,
-      title: title,
-      body: desc,
-      url: url,
-      source: source,
-    );
-  }
-
-  /// Subscribe to a team or match topic
+  /// Subscribe to an FCM topic
   Future<void> subscribeToTopic(String topic) async {
     _subscribedTopics.add(topic);
+    if (!kIsWeb) {
+      try {
+        await FirebaseMessaging.instance.subscribeToTopic(topic);
+      } catch (_) {}
+    }
     debugPrint('Subscribed to topic: $topic');
   }
 
-  /// Unsubscribe from a topic
+  /// Unsubscribe from an FCM topic
   Future<void> unsubscribeFromTopic(String topic) async {
     _subscribedTopics.remove(topic);
+    if (!kIsWeb) {
+      try {
+        await FirebaseMessaging.instance.unsubscribeFromTopic(topic);
+      } catch (_) {}
+    }
     debugPrint('Unsubscribed from topic: $topic');
   }
 
