@@ -1833,25 +1833,44 @@ app.get('/predictions/today', async (req, res) => {
       fixtures = ALL_SEASON_FIXTURES.slice(0, 15);
     }
 
-    const topFixtures = fixtures.slice(0, 16);
-    const predictions = await Promise.all(
-      topFixtures.map(async (match) => {
-        try {
-          const homeTeam = match.teams?.home;
-          const awayTeam = match.teams?.away;
-          const homeStats = computeTeamStatsByIdOrName(homeTeam?.id, homeTeam?.name);
-          const awayStats = computeTeamStatsByIdOrName(awayTeam?.id, awayTeam?.name);
-          const h2h = findH2HMatches(homeTeam?.id, awayTeam?.id, homeTeam?.name, awayTeam?.name);
-          const { homeRank, awayRank } = findLeagueRanks(match.league?.id, homeTeam?.name, awayTeam?.name);
-          return await predictionService.generatePrediction(match, homeStats, awayStats, h2h, { homeRank, awayRank });
-        } catch (err) {
-          console.warn(`[predictions/today] Error for fixture ${match.fixture?.id}:`, err.message);
-          return null;
-        }
-      })
-    );
+    const topFixtures = fixtures.slice(0, 14);
+    const predictions = [];
+    const batchSize = 3;
 
-    const validPredictions = predictions.filter(Boolean);
+    for (let i = 0; i < topFixtures.length; i += batchSize) {
+      const batch = topFixtures.slice(i, i + batchSize);
+      const batchResults = await Promise.all(
+        batch.map(async (match) => {
+          try {
+            const fid = match.fixture?.id;
+            const singleKey = `prediction_${fid}`;
+            const cachedSingle = !isRefresh ? getCached(singleKey) : null;
+            if (cachedSingle) return cachedSingle;
+
+            const homeTeam = match.teams?.home;
+            const awayTeam = match.teams?.away;
+            const homeStats = computeTeamStatsByIdOrName(homeTeam?.id, homeTeam?.name);
+            const awayStats = computeTeamStatsByIdOrName(awayTeam?.id, awayTeam?.name);
+            const h2h = findH2HMatches(homeTeam?.id, awayTeam?.id, homeTeam?.name, awayTeam?.name);
+            const { homeRank, awayRank } = findLeagueRanks(match.league?.id, homeTeam?.name, awayTeam?.name);
+            const pred = await predictionService.generatePrediction(match, homeStats, awayStats, h2h, { homeRank, awayRank });
+            if (pred && !match.isLive) {
+              setCache(singleKey, pred, TTL.PREDICTIONS);
+            }
+            return pred;
+          } catch (err) {
+            console.warn(`[predictions/today] Error for fixture ${match.fixture?.id}:`, err.message);
+            return null;
+          }
+        })
+      );
+      predictions.push(...batchResults.filter(Boolean));
+      if (i + batchSize < topFixtures.length) {
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+    }
+
+    const validPredictions = predictions;
     validPredictions.sort((a, b) => b.confidence - a.confidence);
 
     setCache(cacheKey, validPredictions, TTL.PREDICTIONS);
